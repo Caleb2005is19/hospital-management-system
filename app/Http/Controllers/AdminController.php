@@ -18,18 +18,27 @@ class AdminController extends Controller
     }
 
     // 2. Save the New Employee to Database
-    public function upload_doctor(Request $request)
+    public function store_employee(Request $request)
     {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|string|email|max:255|unique:users,email',
+            'phone' => 'required|string|max:255',
+            'room' => 'nullable|string|max:255',
+            'department' => 'nullable|string|max:255',
+            'usertype' => 'required|string|in:doctor,nurse,pharmacist,lab_tech,cashier,receptionist,admin',
+            'password' => 'required|string|min:8',
+        ]);
+
         $user = new User;
 
-        $user->name = $request->name;
-        $user->email = $request->email;
-        $user->phone = $request->phone;
-        $user->room = $request->room;
-        $user->department = $request->department;
-
-        $user->usertype = $request->usertype;
-        $user->password = Hash::make($request->password);
+        $user->name = $validated['name'];
+        $user->email = $validated['email'];
+        $user->phone = $validated['phone'];
+        $user->room = $validated['room'] ?? null;
+        $user->department = $validated['department'] ?? null;
+        $user->usertype = $validated['usertype'];
+        $user->password = Hash::make($validated['password']);
 
         $user->save();
 
@@ -90,6 +99,11 @@ class AdminController extends Controller
         }
 
         $user = User::findOrFail($id);
+
+        if ($user->usertype === 'admin' && User::where('usertype', 'admin')->count() <= 1) {
+            return back()->with('error', 'The last administrator account cannot be removed.');
+        }
+
         $name = $user->name;
         $user->delete();
 
@@ -108,11 +122,11 @@ class AdminController extends Controller
             'admin_password' => 'required|string',
             'name'           => 'required|string|max:255',
             'email'          => 'required|string|email|max:255|unique:users,email,' . $id,
-            'usertype'       => 'required|string',
+            'usertype'       => 'required|string|in:doctor,nurse,pharmacist,lab_tech,cashier,receptionist,admin',
             'phone'          => 'nullable|string|max:255',
             'department'     => 'nullable|string|max:255',
             'room'           => 'nullable|string|max:255',
-            'password'       => 'nullable|string|min:6',
+            'password'       => 'nullable|string|min:8',
         ]);
 
         if (!Hash::check($request->admin_password, auth()->user()->password)) {
@@ -120,6 +134,11 @@ class AdminController extends Controller
         }
 
         $user = User::findOrFail($id);
+
+        if ($user->usertype === 'admin' && $request->usertype !== 'admin' && User::where('usertype', 'admin')->count() <= 1) {
+            return back()->withErrors(['usertype' => 'The last administrator cannot be demoted.'])->withInput();
+        }
+
         $user->name       = $request->name;
         $user->email      = $request->email;
         $user->phone      = $request->phone;

@@ -16,17 +16,17 @@
 <body>
 
     <div class="header">
-        <div class="hospital-name">🏥 St. LifeCare Hospital</div>
-        <p>123 Web Framework St, Code City | Phone: 555-0199</p>
+        <div class="hospital-name">LifeCare Hospital</div>
+        <p>P.O. Box 00100, Nairobi &bull; Clinical Summary &amp; Prescription Slip</p>
     </div>
 
     <table class="info-table">
         <tr>
-            <td><strong>Patient Name:</strong> {{ $appointment->patient->name }}</td>
+            <td><strong>Patient Name:</strong> {{ $appointment->patient->name ?? $appointment->name ?? 'Patient' }}</td>
             <td style="text-align: right;"><strong>Date:</strong> {{ $appointment->date }}</td>
         </tr>
         <tr>
-            <td><strong>Email:</strong> {{ $appointment->patient->email }}</td>
+            <td><strong>Email:</strong> {{ $appointment->patient->email ?? $appointment->email ?? 'N/A' }}</td>
             <td style="text-align: right;"><strong>Ref ID:</strong> #{{ $appointment->id }}</td>
         </tr>
     </table>

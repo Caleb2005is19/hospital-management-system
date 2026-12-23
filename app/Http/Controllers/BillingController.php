@@ -2,13 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CashierSession;
 use App\Models\Encounter;
 use App\Models\Invoice;
-use App\Models\InvoiceItem;
 use App\Models\PatientCharge;
 use App\Models\Payment;
 use App\Models\Receipt;
-use App\Models\CashierSession;
 use App\Services\CashierSessionService;
 use Exception;
 use Illuminate\Http\Request;
@@ -22,37 +21,37 @@ class BillingController extends Controller
     {
         $activeSession = CashierSessionService::getActiveSession(Auth::id());
 
-        // 1. Auto-create Invoices for any encounter that has active charges but no invoice yet
-        $encountersWithCharges = Encounter::whereHas('charges', function ($q) {
-            $q->where('status', '!=', 'reversed');
-        })->doesntHave('invoice')->get();
+        // One grouped read instead of a query per encounter.
+        $chargeTotals = PatientCharge::query()
+            ->where('status', '!=', 'reversed')
+            ->whereNotNull('encounter_id')
+            ->select('encounter_id', DB::raw('SUM(total_price) as total'))
+            ->groupBy('encounter_id')
+            ->pluck('total', 'encounter_id');
 
-        foreach ($encountersWithCharges as $enc) {
-            $total = PatientCharge::where('encounter_id', $enc->id)
-                ->where('status', '!=', 'reversed')
-                ->sum('total_price');
+        if ($chargeTotals->isNotEmpty()) {
+            $existingInvoices = Invoice::whereIn('encounter_id', $chargeTotals->keys())->get()->keyBy('encounter_id');
 
-            Invoice::create([
-                'encounter_id'   => $enc->id,
-                'invoice_number' => 'INV-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4)),
-                'status'         => 'unpaid',
-                'total_amount'   => $total,
-                'amount_paid'    => 0.00,
-                'consultation_fee' => 0.00,
-                'lab_total'        => 0.00,
-                'pharmacy_total'   => 0.00,
-            ]);
-        }
+            foreach ($chargeTotals as $encounterId => $total) {
+                $invoice = $existingInvoices->get($encounterId);
 
-        // 2. Refresh total_amount on issued/unpaid invoices if new charges were added
-        $activeInvoices = Invoice::where('status', '!=', 'paid')->get();
-        foreach ($activeInvoices as $inv) {
-            $freshTotal = PatientCharge::where('encounter_id', $inv->encounter_id)
-                ->where('status', '!=', 'reversed')
-                ->sum('total_price');
+                if (! $invoice) {
+                    Invoice::create([
+                        'encounter_id' => $encounterId,
+                        'invoice_number' => 'INV-'.date('Ymd').'-'.strtoupper(substr(uniqid(), -4)),
+                        'status' => 'unpaid',
+                        'total_amount' => $total,
+                        'amount_paid' => 0.00,
+                        'consultation_fee' => 0.00,
+                        'lab_total' => 0.00,
+                        'pharmacy_total' => 0.00,
+                    ]);
+                    continue;
+                }
 
-            if ($inv->total_amount != $freshTotal) {
-                $inv->update(['total_amount' => $freshTotal]);
+                if ($invoice->status !== 'paid' && round((float) $invoice->total_amount, 2) !== round((float) $total, 2)) {
+                    $invoice->update(['total_amount' => $total]);
+                }
             }
         }
 
@@ -133,7 +132,6 @@ class BillingController extends Controller
                 'status' => 'unpaid',
                 'total_amount' => $totalCharges,
                 'amount_paid' => 0.00,
-                'created_by' => Auth::id(),
             ]
         );
 
@@ -156,8 +154,6 @@ class BillingController extends Controller
             return back()->withErrors(['error' => 'You must open a Cashier Shift Session before receiving payments.']);
         }
 
-        $invoice = Invoice::with(['encounter.patient', 'payments'])->findOrFail($invoiceId);
-
         $validated = $request->validate([
             'amount' => 'required|numeric|min:1',
             'payment_method' => 'required|in:Cash,M-PESA,Insurance,Card,Bank Transfer',
@@ -168,9 +164,19 @@ class BillingController extends Controller
             return back()->withErrors(['reference_number' => 'M-PESA Transaction Code (e.g. QKH82910XZ) is mandatory.']);
         }
 
-        DB::transaction(function () use ($invoice, $activeSession, $validated) {
+        try {
+            DB::transaction(function () use ($invoiceId, $activeSession, $validated) {
+            $invoice = Invoice::lockForUpdate()->with(['encounter.patient', 'payments'])->findOrFail($invoiceId);
             $prevAmountPaid = $invoice->payments()->where('status', 'completed')->sum('amount');
-            $prevBalance = max(0, $invoice->total_amount - $prevAmountPaid);
+            $prevBalance = max(0, round((float) $invoice->total_amount - (float) $prevAmountPaid, 2));
+
+            if ($prevBalance <= 0) {
+                throw new Exception('This invoice is already settled.');
+            }
+
+            if (round((float) $validated['amount'], 2) > $prevBalance) {
+                throw new Exception('Payment cannot exceed the outstanding balance of KSh '.number_format($prevBalance, 2).'.');
+            }
 
             $paymentNumber = 'PMT-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
 
@@ -202,15 +208,29 @@ class BillingController extends Controller
             // 4. Update Charge Statuses to 'paid' if bill is fully cleared
             if ($newStatus === 'paid') {
                 PatientCharge::where('encounter_id', $invoice->encounter_id)->update(['status' => 'paid']);
-                $invoice->encounter->update(['status' => 'discharged']);
+                $invoice->encounter?->update(['status' => 'discharged']);
             }
-        });
+            });
+        } catch (Exception $e) {
+            return back()->withErrors(['error' => $e->getMessage()]);
+        }
+
+        $invoice = Invoice::findOrFail($invoiceId);
 
         return redirect()->route('billing.show', $invoice->encounter_id)
             ->with('message', 'Payment recorded and Sequential Official Receipt generated.');
     }
 
     // View / Print Official Receipt
+    public function printEncounterReceipt($encounterId)
+    {
+        $receipt = Receipt::whereHas('invoice', function ($query) use ($encounterId) {
+            $query->where('encounter_id', $encounterId);
+        })->latest()->firstOrFail();
+
+        return redirect()->route('billing.receipt.print', $receipt);
+    }
+
     public function printReceipt($receiptId)
     {
         $receipt = Receipt::with([

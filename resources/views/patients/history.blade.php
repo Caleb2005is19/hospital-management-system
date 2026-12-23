@@ -1,100 +1,124 @@
 <x-app-layout>
-    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-6">
-        <!-- Patient Details Header -->
-        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <x-slot name="header">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
             <div>
-                <div class="flex items-center gap-3">
-                    <h1 class="text-2xl font-bold text-gray-900">{{ $patient->first_name }} {{ $patient->last_name }}</h1>
-                    <span class="px-3 py-1 text-xs font-mono font-semibold rounded-full bg-blue-100 text-blue-800">{{ $patient->patient_number ?? 'PAT-#' . $patient->id }}</span>
+                <div class="flex flex-wrap items-center gap-3">
+                    <h1 class="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+                        {{ $patient->name }}
+                    </h1>
+                    <span class="px-3 py-1 text-xs font-mono font-bold rounded-full bg-blue-50 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
+                        {{ $patient->patient_number ?? 'PT-#' . $patient->id }}
+                    </span>
                 </div>
-                <p class="text-sm text-gray-500 mt-1">
-                    Gender: <span class="font-medium text-gray-800">{{ ucfirst($patient->gender ?? 'N/A') }}</span> | 
-                    Age/DOB: <span class="font-medium text-gray-800">{{ $patient->dob ?? $patient->age ?? 'N/A' }}</span> | 
-                    Phone: <span class="font-medium text-gray-800">{{ $patient->phone ?? 'N/A' }}</span>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Gender: <strong class="text-slate-800 dark:text-slate-200">{{ ucfirst($patient->gender ?? 'N/A') }}</strong> &bull;
+                    Age: <strong class="text-slate-800 dark:text-slate-200">{{ $patient->dob ? \Carbon\Carbon::parse($patient->dob)->age . ' yrs' : 'N/A' }}</strong> &bull;
+                    Phone: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $patient->phone ?? 'N/A' }}</strong>
+                    @if($patient->allergies)
+                        &bull; <span class="text-rose-600 dark:text-rose-400 font-bold">Allergies: {{ $patient->allergies }}</span>
+                    @endif
                 </p>
             </div>
-            <div>
-                <a href="{{ route('patients.index') }}" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition">← Back to Patient List</a>
+            <a href="{{ route('ehr.index') }}" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold transition">
+                &larr; Back to Records Archive
+            </a>
+        </div>
+    </x-slot>
+
+    <div class="space-y-4">
+        <h2 class="text-base font-bold text-slate-900 dark:text-white">
+            Encounter Timeline ({{ $patient->encounters->count() }} Visits)
+        </h2>
+
+        @forelse($patient->encounters as $encounter)
+            @php
+                $triage = $encounter->triage;
+                $legacyVital = $patientVitals ? $patientVitals->where('created_at', '<=', $encounter->created_at)->first() : null;
+            @endphp
+            <article class="bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 overflow-hidden">
+                <div class="bg-slate-50 dark:bg-slate-800/60 px-6 py-3.5 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center flex-wrap gap-2">
+                    <div class="flex items-center gap-3">
+                        <span class="font-bold text-slate-900 dark:text-white text-sm">{{ $encounter->created_at->format('d M Y, H:i') }}</span>
+                        <span class="font-mono text-xs font-bold text-blue-600 dark:text-blue-400">{{ $encounter->encounter_number }}</span>
+                        <span class="text-[11px] px-2.5 py-0.5 rounded-full font-bold uppercase bg-slate-200 dark:bg-slate-700 text-slate-800 dark:text-slate-200">
+                            {{ str_replace('_', ' ', $encounter->status) }}
+                        </span>
+                    </div>
+                    <span class="text-xs font-bold text-slate-500">{{ $encounter->type }}</span>
+                </div>
+
+                <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
+                    <!-- 1. Triage / Vitals -->
+                    <div class="space-y-1.5">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-sky-700 dark:text-sky-400 mb-2">1. Vitals &amp; Triage</h3>
+                        @if($triage)
+                            <p class="text-slate-700 dark:text-slate-300">BP: <strong>{{ $triage->bp ?? 'N/A' }}</strong></p>
+                            <p class="text-slate-700 dark:text-slate-300">Temp: <strong>{{ $triage->temp ? $triage->temp . ' °C' : 'N/A' }}</strong></p>
+                            <p class="text-slate-700 dark:text-slate-300">Pulse: <strong>{{ $triage->pulse ? $triage->pulse . ' bpm' : 'N/A' }}</strong></p>
+                            <p class="text-slate-700 dark:text-slate-300">SpO2: <strong>{{ $triage->spo2 ? $triage->spo2 . '%' : 'N/A' }}</strong></p>
+                            @if($triage->chief_complaint)
+                                <p class="text-xs text-slate-500 italic pt-1">"{{ $triage->chief_complaint }}"</p>
+                            @endif
+                        @elseif($legacyVital)
+                            <p class="text-slate-700 dark:text-slate-300">BP: <strong>{{ $legacyVital->blood_pressure ?? 'N/A' }}</strong></p>
+                            <p class="text-slate-700 dark:text-slate-300">Temp: <strong>{{ $legacyVital->temperature ?? 'N/A' }} °C</strong></p>
+                            <p class="text-slate-700 dark:text-slate-300">Pulse: <strong>{{ $legacyVital->heart_rate ?? 'N/A' }} bpm</strong></p>
+                        @else
+                            <p class="text-xs text-slate-500 italic">No triage vitals recorded for this visit.</p>
+                        @endif
+                    </div>
+
+                    <!-- 2. Doctor Consultation -->
+                    <div class="space-y-1.5">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-2">2. Clinical Notes &amp; Diagnosis</h3>
+                        @if($encounter->consultation)
+                            <p class="text-slate-700 dark:text-slate-300"><strong>HPI:</strong> {{ $encounter->consultation->history_presenting_illness ?? 'N/A' }}</p>
+                            @if($encounter->consultation->physical_examination)
+                                <p class="text-slate-700 dark:text-slate-300"><strong>Exam:</strong> {{ $encounter->consultation->physical_examination }}</p>
+                            @endif
+                            <p class="text-rose-700 dark:text-rose-400 font-semibold"><strong>Diagnosis:</strong> {{ $encounter->consultation->diagnosis ?? 'N/A' }}</p>
+                            @if($encounter->consultation->treatment_plan)
+                                <p class="text-xs text-slate-600 dark:text-slate-400"><strong>Plan:</strong> {{ $encounter->consultation->treatment_plan }}</p>
+                            @endif
+                        @else
+                            <p class="text-xs text-slate-500 italic">No consultation notes recorded.</p>
+                        @endif
+                    </div>
+
+                    <!-- 3. Labs & Medications -->
+                    <div class="space-y-3">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-teal-700 dark:text-teal-400 mb-2">3. Labs &amp; Medications</h3>
+                        <div>
+                            <span class="text-xs font-bold text-slate-500 uppercase">Lab Orders</span>
+                            @forelse($encounter->labOrders as $lab)
+                                <div class="text-xs bg-purple-50 dark:bg-purple-950/40 text-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-800 px-2.5 py-1.5 rounded-lg mt-1">
+                                    <strong>{{ $lab->labTest->name ?? 'Laboratory Investigation' }}</strong> ({{ ucfirst(str_replace('_', ' ', $lab->status)) }})
+                                    @if($lab->result)
+                                        <span class="block font-mono text-[11px] mt-0.5">Result: {{ $lab->result }}</span>
+                                    @endif
+                                </div>
+                            @empty
+                                <p class="text-xs text-slate-500 mt-0.5">None</p>
+                            @endforelse
+                        </div>
+
+                        <div>
+                            <span class="text-xs font-bold text-slate-500 uppercase">Medications</span>
+                            @forelse($encounter->prescriptions as $rx)
+                                <div class="text-xs bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 px-2.5 py-1.5 rounded-lg mt-1">
+                                    <strong>{{ $rx->drug->item_name ?? 'Prescribed Drug' }}</strong> — {{ $rx->dosage ?? 'Standard' }} {{ $rx->frequency ? '(' . $rx->frequency . ')' : '' }} &bull; Qty: {{ $rx->quantity_prescribed ?? 1 }}
+                                </div>
+                            @empty
+                                <p class="text-xs text-slate-500 mt-0.5">None</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            </article>
+        @empty
+            <div class="bg-white dark:bg-slate-900 p-10 text-center rounded-2xl border border-slate-200 dark:border-slate-800 text-slate-500">
+                No encounters recorded yet for this patient.
             </div>
-        </div>
-
-        <!-- Encounters Timeline -->
-        <div class="space-y-4">
-            <h2 class="text-lg font-bold text-gray-900">Encounter History ({{ $patient->encounters->count() }} Visits)</h2>
-
-            @forelse($patient->encounters as $encounter)
-                @php
-                    $vitals = $patientVitals ? $patientVitals->where('created_at', '<=', $encounter->created_at)->first() : null;
-                @endphp
-                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                    <div class="bg-gray-50 px-6 py-3 border-b border-gray-200 flex justify-between items-center flex-wrap gap-2">
-                        <div class="flex items-center gap-3">
-                            <span class="font-bold text-gray-900">Visit: {{ $encounter->created_at->format('d M Y, H:i') }}</span>
-                            <span class="text-xs px-2.5 py-0.5 rounded-full font-medium bg-gray-200 text-gray-800">{{ ucfirst($encounter->status) }}</span>
-                        </div>
-                    </div>
-
-                    <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <!-- Triage / Vitals -->
-                        <div class="space-y-1">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2">1. Vitals & Triage</h3>
-                            @if($vitals)
-                                <p class="text-sm text-gray-700">BP: <strong>{{ $vitals->blood_pressure ?? $vitals->bp ?? 'N/A' }}</strong></p>
-                                <p class="text-sm text-gray-700">Temp: <strong>{{ $vitals->temperature ?? $vitals->temp ?? 'N/A' }} °C</strong></p>
-                                <p class="text-sm text-gray-700">Pulse: <strong>{{ $vitals->pulse_rate ?? $vitals->pulse ?? 'N/A' }} bpm</strong></p>
-                                <p class="text-sm text-gray-700">Weight: <strong>{{ $vitals->weight ?? 'N/A' }} kg</strong></p>
-                            @else
-                                <p class="text-xs text-gray-400 italic">No triage vitals recorded for this visit.</p>
-                            @endif
-                        </div>
-
-                        <!-- Doctor Consultation -->
-                        <div class="space-y-1">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2">2. Clinical Notes & Diagnosis</h3>
-                            @if($encounter->consultation)
-                                <p class="text-sm text-gray-700"><strong>Complaints:</strong> {{ $encounter->consultation->chief_complaints ?? 'N/A' }}</p>
-                                <p class="text-sm text-gray-700"><strong>Findings:</strong> {{ $encounter->consultation->clinical_notes ?? 'N/A' }}</p>
-                                <p class="text-sm text-red-600 font-semibold"><strong>Diagnosis:</strong> {{ $encounter->consultation->diagnosis ?? 'N/A' }}</p>
-                            @else
-                                <p class="text-xs text-gray-400 italic">No consultation notes recorded.</p>
-                            @endif
-                        </div>
-
-                        <!-- Pharmacy & Labs -->
-                        <div class="space-y-2">
-                            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-2">3. Labs & Medications</h3>
-                            <div>
-                                <span class="text-xs font-semibold text-gray-500">Lab Orders:</span>
-                                @forelse($encounter->labOrders as $lab)
-                                    <div class="text-xs bg-purple-50 text-purple-900 p-1 rounded mt-1">
-                                        • {{ $lab->testType->name ?? $lab->test_name ?? 'Laboratory Investigation' }} ({{ ucfirst($lab->status) }})
-                                    </div>
-                                @empty
-                                    <p class="text-xs text-gray-400">None</p>
-                                @endforelse
-                            </div>
-
-                            <div>
-                                <span class="text-xs font-semibold text-gray-500">Medications:</span>
-                                @forelse($encounter->prescriptions as $rx)
-                                    @php
-                                        $drugName = $rx->drug->item_name ?? $rx->inventory->item_name ?? $rx->drug_name ?? $rx->item_name ?? 'Prescribed Drug';
-                                    @endphp
-                                    <div class="text-xs bg-green-50 text-green-900 p-1 rounded mt-1">
-                                        • <strong>{{ $drugName }}</strong> — {{ $rx->dosage ?? 'Standard Dose' }} (Qty: {{ $rx->quantity ?? 1 }})
-                                    </div>
-                                @empty
-                                    <p class="text-xs text-gray-400">None</p>
-                                @endforelse
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @empty
-                <div class="bg-white p-8 text-center rounded-xl border border-gray-200 text-gray-500">
-                    No encounters recorded yet.
-                </div>
-            @endforelse
-        </div>
+        @endforelse
     </div>
 </x-app-layout>

@@ -48,12 +48,12 @@ class TriageController extends Controller
         Triage::create([
             'encounter_id' => $encounter->id,
             'nurse_id' => Auth::id(),
-            'bp' => $validated['bp'],
-            'temp' => $validated['temp'],
-            'pulse' => $validated['pulse'],
-            'spo2' => $validated['spo2'],
-            'weight' => $validated['weight'],
-            'height' => $validated['height'],
+            'bp' => $validated['bp'] ?? null,
+            'temp' => $validated['temp'] ?? null,
+            'pulse' => $validated['pulse'] ?? null,
+            'spo2' => $validated['spo2'] ?? null,
+            'weight' => $validated['weight'] ?? null,
+            'height' => $validated['height'] ?? null,
             'priority' => $validated['priority'],
             'chief_complaint' => $validated['chief_complaint'],
         ]);

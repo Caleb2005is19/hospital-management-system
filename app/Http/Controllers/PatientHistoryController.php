@@ -13,11 +13,14 @@ class PatientHistoryController extends Controller
     {
         $query = $request->input('search');
 
-        $patients = Patient::when($query, function ($q, $query) {
-            $q->where('patient_number', 'like', "%{$query}%")
-              ->orWhere('first_name', 'like', "%{$query}%")
-              ->orWhere('last_name', 'like', "%{$query}%")
-              ->orWhere('phone', 'like', "%{$query}%");
+        $patients = Patient::when($query, function ($q) use ($query) {
+            $like = '%'.$query.'%';
+            $q->where(function ($inner) use ($like) {
+                $inner->where('patient_number', 'like', $like)
+                    ->orWhere('name', 'like', $like)
+                    ->orWhere('phone', 'like', $like)
+                    ->orWhere('national_id', 'like', $like);
+            });
         })->withCount('encounters')->latest()->paginate(15);
 
         return view('patients.records', compact('patients', 'query'));

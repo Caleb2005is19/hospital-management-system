@@ -20,7 +20,10 @@ class RevenueProtectionService
     {
         // 1. Lab Investigation Reconciliation
         $completedLabTests = LabOrder::where('status', 'completed')->count();
-        $billedLabCharges = PatientCharge::where('description', 'like', 'Lab Investigation%')
+        $billedLabCharges = PatientCharge::where(function ($q) {
+                $q->where('description', 'like', 'Lab:%')
+                    ->orWhere('description', 'like', 'Lab Investigation%');
+            })
             ->where('status', '!=', 'reversed')
             ->count();
         $unbilledLabCount = max(0, $completedLabTests - $billedLabCharges);

@@ -74,9 +74,9 @@ class DoctorController extends Controller
             [
                 'doctor_id' => Auth::id(),
                 'history_presenting_illness' => $validated['history_presenting_illness'],
-                'physical_examination' => $validated['physical_examination'],
+                'physical_examination' => $validated['physical_examination'] ?? null,
                 'diagnosis' => $validated['diagnosis'],
-                'treatment_plan' => $validated['treatment_plan'],
+                'treatment_plan' => $validated['treatment_plan'] ?? null,
             ]
         );
 
@@ -91,14 +91,14 @@ class DoctorController extends Controller
             'admitted' => 'marked for Ward Admission',
             'discharged' => 'discharged',
         ];
-        // Auto-Post OPD Consultation Charge if not already posted
-    $hasConsultCharge = PatientCharge::where('encounter_id', $encounterId)
-        ->where('description', 'like', '%Consultation%')
-        ->exists();
+        // Auto-Post OPD Consultation Charge if not already posted and service exists
+        $hasConsultCharge = PatientCharge::where('encounter_id', $encounterId)
+            ->where('description', 'like', '%Consultation%')
+            ->exists();
 
-    if (!$hasConsultCharge) {
-        ChargeService::postServiceCharge($encounterId, 'SRV-CONS-001');
-    }
+        if (! $hasConsultCharge && \App\Models\ServiceCatalogue::where('code', 'SRV-CONS-001')->where('is_active', true)->exists()) {
+            ChargeService::postServiceCharge($encounterId, 'SRV-CONS-001');
+        }
 
         return redirect()->route('doctor.queue')
             ->with('message', "Consultation for {$encounter->patient->name} saved and patient {$actionLabels[$validated['next_action']]}.");

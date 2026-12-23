@@ -68,10 +68,10 @@
                         <select name="usertype" required
                             class="w-full bg-slate-50 dark:bg-slate-800/80 border border-slate-300 dark:border-slate-700 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 outline-none">
                             <option value="doctor" {{ $user->usertype === 'doctor' ? 'selected' : '' }}>Medical Doctor / Clinician</option>
-                            <option value="nurse" {{ $user->usertype === 'nurse' ? 'selected' : '' }}>Staff Nurse</option>
-                            <option value="nurse_in_charge" {{ $user->usertype === 'nurse_in_charge' ? 'selected' : '' }}>Nurse In-Charge</option>
+                            <option value="nurse" {{ $user->usertype === 'nurse' ? 'selected' : '' }}>Staff Nurse / Triage</option>
                             <option value="pharmacist" {{ $user->usertype === 'pharmacist' ? 'selected' : '' }}>Pharmacist</option>
                             <option value="lab_tech" {{ $user->usertype === 'lab_tech' ? 'selected' : '' }}>Laboratory Technologist</option>
+                            <option value="cashier" {{ $user->usertype === 'cashier' ? 'selected' : '' }}>Cashier / Billing Clerk</option>
                             <option value="receptionist" {{ $user->usertype === 'receptionist' ? 'selected' : '' }}>Receptionist / Ward Clerk</option>
                             <option value="admin" {{ $user->usertype === 'admin' ? 'selected' : '' }}>Hospital Administrator</option>
                         </select>

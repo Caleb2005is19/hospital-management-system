@@ -14,10 +14,13 @@ class PatientController extends Controller
         $query = $request->input('search');
 
         $patients = Patient::when($query, function ($q) use ($query) {
-            return $q->where('national_id', 'like', "%{$query}%")
-                     ->orWhere('patient_number', 'like', "%{$query}%")
-                     ->orWhere('phone', 'like', "%{$query}%")
-                     ->orWhere('name', 'like', "%{$query}%");
+            $like = '%'.$query.'%';
+            $q->where(function ($inner) use ($like) {
+                $inner->where('national_id', 'like', $like)
+                    ->orWhere('patient_number', 'like', $like)
+                    ->orWhere('phone', 'like', $like)
+                    ->orWhere('name', 'like', $like);
+            });
         })->latest()->paginate(10);
 
         return view('reception.patients', compact('patients', 'query'));
@@ -39,26 +42,26 @@ class PatientController extends Controller
             'encounter_type' => 'required|in:OPD,IPD,ER',
         ]);
 
-        // Auto-generate Patient Number (e.g. PT-2026-0001)
-        $count = Patient::count() + 1;
-        $patientNumber = 'PT-' . date('Y') . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+        // Auto-generate Patient Number (e.g. PT-2026-0001) using max ID to avoid collisions after deletions
+        $nextPatientId = ((int) Patient::max('id')) + 1;
+        $patientNumber = 'PT-' . date('Y') . '-' . str_pad($nextPatientId, 4, '0', STR_PAD_LEFT);
 
         $patient = Patient::create([
             'patient_number' => $patientNumber,
-            'national_id' => $validated['national_id'],
+            'national_id' => $validated['national_id'] ?? null,
             'name' => $validated['name'],
             'gender' => $validated['gender'],
-            'dob' => $validated['dob'],
+            'dob' => $validated['dob'] ?? null,
             'phone' => $validated['phone'],
-            'address' => $validated['address'],
-            'next_of_kin_name' => $validated['next_of_kin_name'],
-            'next_of_kin_phone' => $validated['next_of_kin_phone'],
-            'allergies' => $validated['allergies'],
+            'address' => $validated['address'] ?? null,
+            'next_of_kin_name' => $validated['next_of_kin_name'] ?? null,
+            'next_of_kin_phone' => $validated['next_of_kin_phone'] ?? null,
+            'allergies' => $validated['allergies'] ?? null,
         ]);
 
         // Create initial visit / encounter
-        $encounterCount = Encounter::count() + 1;
-        $encounterNumber = 'ENC-' . date('Y') . '-' . str_pad($encounterCount, 5, '0', STR_PAD_LEFT);
+        $nextEncounterId = ((int) Encounter::max('id')) + 1;
+        $encounterNumber = 'ENC-' . date('Y') . '-' . str_pad($nextEncounterId, 5, '0', STR_PAD_LEFT);
 
         Encounter::create([
             'patient_id' => $patient->id,
@@ -79,8 +82,8 @@ class PatientController extends Controller
             'encounter_type' => 'required|in:OPD,IPD,ER',
         ]);
 
-        $encounterCount = Encounter::count() + 1;
-        $encounterNumber = 'ENC-' . date('Y') . '-' . str_pad($encounterCount, 5, '0', STR_PAD_LEFT);
+        $nextEncounterId = ((int) Encounter::max('id')) + 1;
+        $encounterNumber = 'ENC-' . date('Y') . '-' . str_pad($nextEncounterId, 5, '0', STR_PAD_LEFT);
 
         Encounter::create([
             'patient_id' => $patient->id,

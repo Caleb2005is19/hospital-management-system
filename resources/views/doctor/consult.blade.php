@@ -283,10 +283,10 @@
                                     <span class="text-slate-400 text-[10px]">{{ $past->created_at->format('d M Y') }}</span>
                                 </div>
                                 <div class="text-slate-900 font-semibold text-[11px]">
-                                                        {{ $past->consultation?->provisional_diagnosis ?? 'No diagnosis documented' }}
+                                    {{ $past->consultation?->diagnosis ?? 'No diagnosis documented' }}
                                 </div>
                                 <p class="text-[10px] text-slate-500 line-clamp-2">
-                                    {{ $past->consultation?->doctor_notes ?? 'No notes recorded.' }}
+                                    {{ $past->consultation?->history_presenting_illness ?? $past->consultation?->treatment_plan ?? 'No notes recorded.' }}
                                 </p>
                             </div>
                         @empty

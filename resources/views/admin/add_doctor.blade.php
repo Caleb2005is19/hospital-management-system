@@ -85,7 +85,7 @@
                         <label class="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
                             Account Password *
                         </label>
-                        <input type="password" name="password" placeholder="••••••••" required minlength="6"
+                        <input type="password" name="password" placeholder="Minimum 8 characters" required minlength="8"
                             class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl p-2.5 text-xs text-slate-900 dark:text-slate-100 focus:ring-2 focus:ring-blue-500 focus:outline-none">
                     </div>
                 </div>

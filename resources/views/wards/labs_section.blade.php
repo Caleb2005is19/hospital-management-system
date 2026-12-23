@@ -19,12 +19,12 @@
                                 <td class="p-3 text-slate-500 whitespace-nowrap">{{ $lab->ordered_at->format('M d, H:i') }}</td>
                                 <td class="p-3 font-bold text-slate-900 dark:text-white">{{ $lab->test_name }}</td>
                                 <td class="p-3">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $lab->priority === 'stat' ? 'bg-rose-950/60 text-rose-400 border border-rose-800' : ($lab->priority === 'urgent' ? 'bg-amber-950/60 text-amber-400' : 'bg-slate-800 text-slate-400') }}">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $lab->priority === 'stat' ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 border border-rose-200 dark:border-rose-800' : ($lab->priority === 'urgent' ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300') }}">
                                         {{ $lab->priority }}
                                     </span>
                                 </td>
                                 <td class="p-3">
-                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $lab->status === 'completed' ? 'bg-emerald-950/60 text-emerald-400' : 'bg-blue-950/60 text-blue-400' }}">
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase {{ $lab->status === 'completed' ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800' : 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-400 border border-blue-200 dark:border-blue-800' }}">
                                         {{ str_replace('_', ' ', $lab->status) }}
                                     </span>
                                 </td>

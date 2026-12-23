@@ -57,6 +57,11 @@ class CashierSessionService
                 throw new Exception('This shift session is already closed.');
             }
 
+            $actor = Auth::user();
+            if (! $actor || ((int) $session->user_id !== (int) $actor->id && $actor->usertype !== 'admin')) {
+                throw new Exception('You can only close your own cashier shift.');
+            }
+
             // Tally all payments received under this session
             $expectedCash = $session->opening_float + Payment::where('cashier_session_id', $session->id)
                 ->where('payment_method', 'Cash')
@@ -79,6 +84,10 @@ class CashierSessionService
                 ->sum('amount');
 
             $varianceCash = $actualCash - $expectedCash;
+
+            if (abs($varianceCash) >= 0.01 && blank($varianceReason)) {
+                throw new Exception('A variance reason is required when the counted cash does not match the expected drawer.');
+            }
 
             $session->update([
                 'closing_cash_actual' => $actualCash,

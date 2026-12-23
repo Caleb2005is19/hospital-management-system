@@ -6,7 +6,13 @@
     </x-slot>
 
     <div class="py-6 max-w-4xl mx-auto sm:px-6 lg:px-8">
-        <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100 space-y-6">
+        @if($errors->any())
+            <div role="alert" class="bg-rose-50 border-l-4 border-rose-500 text-rose-800 px-4 py-3 rounded-r-xl text-sm font-medium mb-4">
+                {{ $errors->first() }}
+            </div>
+        @endif
+
+        <div class="bg-white dark:bg-slate-900 p-6 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-800 space-y-6">
 
             <!-- Patient Summary Banner -->
             <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded text-sm grid grid-cols-2 md:grid-cols-4 gap-4">

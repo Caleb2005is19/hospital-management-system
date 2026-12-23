@@ -12,6 +12,7 @@ use App\Models\InpatientMedication;
 use App\Models\MedicationAdministration;
 use App\Models\NursingAssessment;
 use App\Models\BedMovement;
+use App\Models\InpatientLabRequest;
 use Illuminate\Http\Request;
 
 class WardController extends Controller
@@ -275,5 +276,27 @@ class WardController extends Controller
         ]);
 
         return back()->with('success', "Shift taken over by {$user->name}.");
+    }
+
+    public function storeLabRequest(Request $request, $admissionId)
+    {
+        $validated = $request->validate([
+            'test_name' => 'required|string|max:255',
+            'priority' => 'required|in:routine,urgent,stat',
+            'clinical_notes' => 'nullable|string',
+        ]);
+
+        Admission::findOrFail($admissionId);
+
+        InpatientLabRequest::create([
+            'admission_id' => $admissionId,
+            'ordered_by' => auth()->id(),
+            'test_name' => $validated['test_name'],
+            'priority' => $validated['priority'],
+            'clinical_notes' => $validated['clinical_notes'] ?? null,
+            'ordered_at' => now(),
+        ]);
+
+        return back()->with('success', 'Laboratory investigation ordered.');
     }
 }

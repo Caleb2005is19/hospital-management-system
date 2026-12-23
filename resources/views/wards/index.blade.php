@@ -13,7 +13,7 @@
             </div>
 
             <!-- Quick Summary Badges -->
-			<a href="{{ route('wards.handover') }}" class="px-3 py-1.5 rounded-xl bg-indigo-950/40 border border-indigo-800 text-indigo-300 text-xs font-bold hover:bg-indigo-900 transition">🔄 Handover Board</a>
+            <a href="{{ route('wards.handover') }}" class="px-3.5 py-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-100 dark:hover:bg-indigo-900 transition">Handover Board &rarr;</a>
             <div class="flex items-center gap-3">
                 <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-xs font-bold">
                     <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Available
@@ -28,12 +28,12 @@
 
         <!-- Feedback Messages -->
         @if(session('success'))
-            <div class="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs font-semibold">
+            <div role="status" class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">
                 {{ session('success') }}
             </div>
         @endif
         @if(session('error'))
-            <div class="p-3 rounded-xl bg-rose-950/60 border border-rose-800 text-rose-300 text-xs font-semibold">
+            <div role="alert" class="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800 text-rose-800 dark:text-rose-200 text-xs font-semibold">
                 {{ session('error') }}
             </div>
         @endif
@@ -91,7 +91,7 @@
                                                class="w-full text-center text-[10px] font-bold py-1 px-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition shadow-sm">
                                                 📋 Open Chart
                                             </a>
-                                            <button type="button" @click="transferModal = true; transferAdmissionId = {{ $bed->currentAdmission->id }}; transferPatientName = '{{ $bed->currentAdmission->patient->name }}'" class="w-full text-center text-[10px] font-bold py-1 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">🔄 Transfer Bed</button>
+                                            <button type="button" @click="transferModal = true; transferAdmissionId = {{ $bed->currentAdmission->id }}; transferPatientName = {{ \Illuminate\Support\Js::from($bed->currentAdmission->patient->name ?? 'Patient') }}" class="w-full text-center text-[10px] font-bold py-1 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition">Transfer Bed</button>
 											<form method="POST" action="{{ route('wards.discharge', $bed->currentAdmission->id) }}">
                                                 @csrf
                                                 <button type="submit" class="w-full text-[10px] font-bold py-1 px-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white transition">

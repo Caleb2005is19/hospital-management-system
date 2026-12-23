@@ -75,10 +75,10 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="space-y-6">
 
-            <!-- LEFT: CLINICAL QUEUE & DISPENSING (2 Cols) -->
-            <div class="lg:col-span-2 space-y-6">
+            <!-- CLINICAL QUEUE & DISPENSING -->
+            <div class="space-y-6">
 
                 <!-- 1. Queued Patients from Doctor -->
                 @if($queuedEncounters->count() > 0)
@@ -217,17 +217,14 @@
                     </div>
                 </div>
 
-                <!-- 3. IMMUTABLE BIN CARD AUDIT LOG LEDGER -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="p-5 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
-                        <!-- STREAMLINED INVENTORY TABS -->
-<div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" x-data="{ activeTab: 'audit' }">
+                <!-- 3. IMMUTABLE BIN CARD AUDIT LOG & INVENTORY OPERATIONS -->
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden" x-data="{ activeTab: 'audit' }">
     <div class="border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/60 p-2 sm:p-3">
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl text-xs font-bold">
-            <button type="button" @click="activeTab = 'audit'" :class="activeTab === 'audit' ? 'bg-white dark:bg-slate-900 text-blue-600 shadow-sm' : 'text-slate-600 dark:text-slate-400'" class="py-2 px-2.5 rounded-lg transition text-center">📜 Audit Trail</button>
-            <button type="button" @click="activeTab = 'otc'" :class="activeTab === 'otc' ? 'bg-white dark:bg-slate-900 text-emerald-600 shadow-sm' : 'text-slate-600 dark:text-slate-400'" class="py-2 px-2.5 rounded-lg transition text-center">⚡ Walk-in Sale</button>
-            <button type="button" @click="activeTab = 'receive'" :class="activeTab === 'receive' ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-sm' : 'text-slate-600 dark:text-slate-400'" class="py-2 px-2.5 rounded-lg transition text-center">📦 Receive Stock</button>
-            <button type="button" @click="activeTab = 'adjust'" :class="activeTab === 'adjust' ? 'bg-white dark:bg-slate-900 text-rose-600 shadow-sm' : 'text-slate-600 dark:text-slate-400'" class="py-2 px-2.5 rounded-lg transition text-center">⚖️ Adjustments</button>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 p-1 bg-slate-200/70 dark:bg-slate-800 rounded-xl text-xs font-bold" role="tablist" aria-label="Inventory operations">
+            <button type="button" role="tab" :aria-selected="(activeTab === 'audit').toString()" @click="activeTab = 'audit'" :class="activeTab === 'audit' ? 'bg-white dark:bg-slate-900 text-blue-600 shadow-sm' : 'text-slate-600 dark:text-slate-400'" class="py-2 px-2.5 rounded-lg transition text-center">Audit Trail</button>
+            <button type="button" role="tab" :aria-selected="(activeTab === 'otc').toString()" @click="activeTab = 'otc'" :class="activeTab === 'otc' ? 'bg-white dark:bg-slate-900 text-emerald-600 shadow-sm' : 'text-slate-600 dark:text-slate-400'" class="py-2 px-2.5 rounded-lg transition text-center">Walk-in Sale</button>
+            <button type="button" role="tab" :aria-selected="(activeTab === 'receive').toString()" @click="activeTab = 'receive'" :class="activeTab === 'receive' ? 'bg-white dark:bg-slate-900 text-indigo-600 shadow-sm' : 'text-slate-600 dark:text-slate-400'" class="py-2 px-2.5 rounded-lg transition text-center">Receive Stock</button>
+            <button type="button" role="tab" :aria-selected="(activeTab === 'adjust').toString()" @click="activeTab = 'adjust'" :class="activeTab === 'adjust' ? 'bg-white dark:bg-slate-900 text-rose-600 shadow-sm' : 'text-slate-600 dark:text-slate-400'" class="py-2 px-2.5 rounded-lg transition text-center">Adjustments</button>
         </div>
     </div>
     <div class="p-4 sm:p-6">
@@ -321,42 +318,94 @@
         </div>
 
         <!-- OTC -->
-        <div x-show="activeTab === 'otc'" class="max-w-md mx-auto">
+        <div x-show="activeTab === 'otc'" x-cloak class="max-w-md mx-auto">
             <form method="POST" action="{{ route('pharmacy.otc') }}" class="space-y-3 text-xs">
                 @csrf
-                <div><label class="block font-bold mb-1">Client Name *</label><input type="text" name="customer_name" required class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"></div>
-                <div><label class="block font-bold mb-1">Select Medicine *</label><select name="inventory_id" required class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700">@foreach($inventory as $item) @if($item->stock_quantity > 0)<option value="{{ $item->id }}">{{ $item->item_name }} ({{ $item->stock_quantity }} left | KSh {{ $item->unit_price }})</option>@endif @endforeach</select></div>
-                <div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">Quantity *</label><input type="number" name="quantity" min="1" value="1" required class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"></div><div><label class="block font-bold mb-1">Payment</label><select name="payment_method" class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"><option value="Cash">Cash</option><option value="M-Pesa">M-Pesa</option></select></div></div>
-                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs">Complete Sale 💵</button>
+                <div><label for="otc-customer" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Client Name *</label><input id="otc-customer" type="text" name="customer_name" required class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"></div>
+                <div><label for="otc-drug" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Select Medicine *</label><select id="otc-drug" name="inventory_id" required class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white">@foreach($inventory as $item) @if($item->stock_quantity > 0)<option value="{{ $item->id }}">{{ $item->item_name }} ({{ $item->stock_quantity }} left | KSh {{ number_format($item->unit_price, 2) }})</option>@endif @endforeach</select></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label for="otc-qty" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Quantity *</label><input id="otc-qty" type="number" name="quantity" min="1" value="1" required class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"></div>
+                    <div><label for="otc-payment" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Payment Method *</label><select id="otc-payment" name="payment_method" class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"><option value="Cash">Cash</option><option value="M-PESA">M-PESA</option><option value="Card">Card</option><option value="Bank Transfer">Bank Transfer</option></select></div>
+                </div>
+                <div><label for="otc-ref" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Reference Code (Optional)</label><input id="otc-ref" type="text" name="reference_number" placeholder="e.g. M-PESA code" class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"></div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-xl text-xs transition">Complete Walk-in Sale</button>
             </form>
         </div>
 
         <!-- RECEIVE -->
-        <div x-show="activeTab === 'receive'" class="max-w-md mx-auto">
+        <div x-show="activeTab === 'receive'" x-cloak class="max-w-md mx-auto">
             <form method="POST" action="{{ route('pharmacy.drug.store') }}" class="space-y-2.5 text-xs">
                 @csrf
-                <div><label class="block font-bold mb-1">Drug Name *</label><input type="text" name="item_name" required placeholder="e.g. Amoxicillin 500mg" class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"></div>
-                <div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">Quantity *</label><input type="number" name="stock_quantity" required min="1" class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"></div><div><label class="block font-bold mb-1">Unit Price (KES) *</label><input type="number" step="0.5" name="unit_price" required class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"></div></div>
-                <div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">Batch No</label><input type="text" name="batch_number" class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"></div><div><label class="block font-bold mb-1">Expiry Date</label><input type="date" name="expiry_date" class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"></div></div>
-                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs mt-1">+ Receive Stock 📥</button>
+                <div><label for="rcv-name" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Drug Name *</label><input id="rcv-name" type="text" name="item_name" required placeholder="e.g. Amoxicillin 500mg" class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"></div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label for="rcv-category" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Category *</label><input id="rcv-category" type="text" name="category" required value="Medication" placeholder="e.g. Antibiotic" class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"></div>
+                    <div><label for="rcv-form" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Dosage Form *</label><select id="rcv-form" name="dosage_form" required class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"><option value="Tablet">Tablet</option><option value="Capsule">Capsule</option><option value="Syrup">Syrup</option><option value="Injection">Injection</option><option value="Infusion">Infusion</option><option value="Inhaler">Inhaler</option><option value="Cream">Cream</option><option value="Drops">Drops</option></select></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label for="rcv-qty" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Quantity *</label><input id="rcv-qty" type="number" name="stock_quantity" required min="1" class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"></div>
+                    <div><label for="rcv-price" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Unit Price (KES) *</label><input id="rcv-price" type="number" step="0.5" min="0" name="unit_price" required class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div><label for="rcv-batch" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Batch No</label><input id="rcv-batch" type="text" name="batch_number" class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"></div>
+                    <div><label for="rcv-expiry" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Expiry Date</label><input id="rcv-expiry" type="date" name="expiry_date" class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"></div>
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs mt-1 transition">+ Receive Stock</button>
             </form>
         </div>
 
         <!-- ADJUST -->
-        <div x-show="activeTab === 'adjust'" class="max-w-md mx-auto">
+        <div x-show="activeTab === 'adjust'" x-cloak class="max-w-md mx-auto">
             <form method="POST" id="adjustForm" onsubmit="event.preventDefault(); submitAdjustment();" class="space-y-2.5 text-xs">
                 @csrf
-                <div><label class="block font-bold mb-1">Medication *</label><select id="adjustDrugSelect" required onchange="updateAdjustAction()" class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"><option value="">-- Choose --</option>@foreach($inventory as $item)<option value="{{ $item->id }}" data-action="{{ url('pharmacy/inventory/' . $item->id . '/adjust') }}">{{ $item->item_name }} (Qty: {{ $item->stock_quantity }})</option>@endforeach</select></div>
-                <div class="grid grid-cols-2 gap-2"><div><label class="block font-bold mb-1">Reason *</label><select name="type" class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"><option value="damaged">Damaged</option><option value="expired">Expired</option><option value="count_discrepancy">Count Error</option></select></div><div><label class="block font-bold mb-1">Units *</label><input type="number" name="quantity" required min="1" class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"></div></div>
-                <div><label class="block font-bold mb-1">Audit Reason Note *</label><textarea name="reason" required rows="2" class="w-full border rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700"></textarea></div>
-                <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs mt-1">Record Adjustment ⚖️</button>
+                <div>
+                    <label for="adjustDrugSelect" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Medication *</label>
+                    <select id="adjustDrugSelect" required onchange="updateAdjustAction()" class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white">
+                        <option value="">-- Choose medication --</option>
+                        @foreach($inventory as $item)
+                            <option value="{{ $item->id }}" data-action="{{ route('pharmacy.adjust', $item->id) }}">{{ $item->item_name }} (Qty: {{ $item->stock_quantity }})</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label for="adj-type" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Adjustment Type *</label>
+                        <select id="adj-type" name="adjustment_type" class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white">
+                            <option value="DAMAGE_EXPIRED">Damage / Expired Write-off</option>
+                            <option value="ADJUST_DEDUCT">Deduct (Count Discrepancy)</option>
+                            <option value="ADJUST_ADD">Add (Found Stock / Correction)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="adj-qty" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Units *</label>
+                        <input id="adj-qty" type="number" name="quantity" required min="1" class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white">
+                    </div>
+                </div>
+                <div>
+                    <label for="adj-reason" class="block font-bold mb-1 text-slate-700 dark:text-slate-300">Audit Reason Note * (min 5 chars)</label>
+                    <textarea id="adj-reason" name="reason" required minlength="5" rows="2" placeholder="Document why stock is being adjusted..." class="w-full border border-slate-300 rounded-xl p-2 text-xs bg-slate-50 dark:bg-slate-800 dark:border-slate-700 text-slate-900 dark:text-white"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl text-xs mt-1 transition">Record Stock Adjustment</button>
             </form>
         </div>
     </div>
 </div>
-</div></div></div>
+</div>
+</div>
+</div>
 <script>
-function updateAdjustAction(){const s=document.getElementById('adjustDrugSelect');const o=s.options[s.selectedIndex];const f=document.getElementById('adjustForm');if(o&&o.dataset.action){f.action=o.dataset.action;}}
-function submitAdjustment(){const f=document.getElementById('adjustForm');if(!f.action||f.action.includes('undefined')){alert('Select medicine');return;}f.submit();}
+function updateAdjustAction(){
+    const s = document.getElementById('adjustDrugSelect');
+    const o = s.options[s.selectedIndex];
+    const f = document.getElementById('adjustForm');
+    if (o && o.dataset.action) { f.action = o.dataset.action; }
+}
+function submitAdjustment(){
+    const f = document.getElementById('adjustForm');
+    if (!f.action || f.action === window.location.href || f.action.includes('undefined')) {
+        alert('Please select a medication first.');
+        return;
+    }
+    f.submit();
+}
 </script>
 </x-app-layout>

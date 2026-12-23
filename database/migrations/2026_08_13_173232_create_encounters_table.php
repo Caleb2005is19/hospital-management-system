@@ -21,6 +21,7 @@ return new class extends Migration
                 'in_consultation',
                 'waiting_lab',
                 'waiting_pharmacy',
+                'waiting_billing',
                 'admitted',
                 'discharged'
             ])->default('registered');

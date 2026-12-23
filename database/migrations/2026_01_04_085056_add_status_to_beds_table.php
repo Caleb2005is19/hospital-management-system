@@ -6,29 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
-        Schema::table('beds', function (Blueprint $table) {
-            // Add status (Available/Occupied)
-            $table->string('status')->default('Available');
-
-            // Add patient_id if it's missing too
-            if (!Schema::hasColumn('beds', 'patient_id')) {
-                $table->string('patient_id')->nullable();
-            }
-        });
+        if (Schema::hasTable('beds') && ! Schema::hasColumn('beds', 'status')) {
+            Schema::table('beds', function (Blueprint $table) {
+                $table->string('status')->default('Available');
+            });
+        }
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
-        Schema::table('beds', function (Blueprint $table) {
-            //
-        });
+        if (Schema::hasTable('beds') && Schema::hasColumn('beds', 'status')) {
+            Schema::table('beds', function (Blueprint $table) {
+                $table->dropColumn('status');
+            });
+        }
     }
 };

@@ -22,11 +22,6 @@ class Invoice extends Model
         return $this->belongsTo(Patient::class);
     }
 
-    public function items()
-    {
-        return $this->hasMany(InvoiceItem::class);
-    }
-
     public function payments()
     {
         return $this->hasMany(Payment::class);

@@ -22,4 +22,8 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
-er = AppModelsUser::where('email', 'admin@lifecare.ke')->first();
+.env.save
+.env.*
+!.env.example
+password
+patch.py

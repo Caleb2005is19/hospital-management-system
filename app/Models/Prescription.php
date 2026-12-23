@@ -8,7 +8,15 @@ class Prescription extends Model
 {
     public function drug()
     {
-        return $this->belongsTo(\App\Models\Inventory::class, \Illuminate\Support\Facades\Schema::hasColumn("prescriptions", "inventory_id") ? "inventory_id" : "drug_id");
+        static $foreignKey = null;
+
+        if ($foreignKey === null) {
+            $foreignKey = \Illuminate\Support\Facades\Schema::hasColumn('prescriptions', 'inventory_id')
+                ? 'inventory_id'
+                : 'drug_id';
+        }
+
+        return $this->belongsTo(\App\Models\Inventory::class, $foreignKey);
     }
 
     public function inventory()

@@ -50,4 +50,19 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function role(): string
+    {
+        return $this->usertype ?: 'patient';
+    }
+
+    public function hasAnyRole(array $roles): bool
+    {
+        return in_array($this->role(), $roles, true);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role() === 'admin';
+    }
 }

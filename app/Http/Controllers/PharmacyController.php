@@ -7,8 +7,8 @@ use App\Models\Inventory;
 use App\Models\InventoryLog;
 use App\Models\Prescription;
 use App\Models\Invoice;
-use App\Models\InvoiceItem;
 use App\Models\Payment;
+use App\Services\BillingService;
 use App\Services\ChargeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -75,74 +75,71 @@ class PharmacyController extends Controller
     // Dispense Prescription & Deduct Stock with Atomic Logging and Auto-Charge
     public function dispense(Request $request, $prescriptionId)
     {
-        $prescription = Prescription::with(['drug', 'encounter.patient'])->findOrFail($prescriptionId);
-        $drug = $prescription->drug;
+        try {
+            $itemName = DB::transaction(function () use ($prescriptionId) {
+                $prescription = Prescription::lockForUpdate()->findOrFail($prescriptionId);
 
-        if ($drug->stock_quantity < $prescription->quantity_prescribed) {
-            return back()->with('error', "Stock shortage for {$drug->item_name}! Available: {$drug->stock_quantity}");
+                if ($prescription->status === 'dispensed') {
+                    throw new \RuntimeException('This prescription has already been dispensed.');
+                }
+
+                $drugKey = $prescription->inventory_id ?? $prescription->drug_id;
+                $drug = Inventory::lockForUpdate()->find($drugKey);
+
+                if (! $drug) {
+                    throw new \RuntimeException('The prescribed item is no longer in inventory.');
+                }
+
+                $qty = (int) $prescription->quantity_prescribed;
+
+                if ($drug->stock_quantity < $qty) {
+                    throw new \RuntimeException("Stock shortage for {$drug->item_name}. Available: {$drug->stock_quantity}");
+                }
+
+                $balanceBefore = $drug->stock_quantity;
+                $balanceAfter = $balanceBefore - $qty;
+                $drug->update(['stock_quantity' => $balanceAfter]);
+
+                $prescription->load('encounter.patient');
+
+                InventoryLog::create([
+                    'inventory_id' => $drug->id,
+                    'user_id' => Auth::id(),
+                    'transaction_type' => 'DISPENSE',
+                    'quantity_change' => -$qty,
+                    'balance_before' => $balanceBefore,
+                    'balance_after' => $balanceAfter,
+                    'reason' => "Clinical Rx Dispense for {$prescription->encounter->patient->name} ({$prescription->encounter->encounter_number})",
+                ]);
+
+                $prescription->update([
+                    'status' => 'dispensed',
+                    'pharmacist_id' => Auth::id(),
+                ]);
+
+                ChargeService::postPharmacyCharge(
+                    $prescription->encounter_id,
+                    $drug->id,
+                    $qty
+                );
+
+                BillingService::syncInvoice($prescription->encounter_id);
+
+                $hasPending = Prescription::where('encounter_id', $prescription->encounter_id)
+                    ->where('status', 'pending')
+                    ->exists();
+
+                if (! $hasPending) {
+                    $prescription->encounter->update(['status' => 'waiting_billing']);
+                }
+
+                return $drug->item_name;
+            });
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
         }
 
-        DB::transaction(function () use ($prescription, $drug) {
-            $qty = $prescription->quantity_prescribed;
-            $balanceBefore = $drug->stock_quantity;
-            $balanceAfter = $balanceBefore - $qty;
-
-            // 1. Deduct inventory stock
-            $drug->update(['stock_quantity' => $balanceAfter]);
-
-            // 2. Electronic Bin Card Audit Log
-            InventoryLog::create([
-                'inventory_id' => $drug->id,
-                'user_id' => Auth::id(),
-                'transaction_type' => 'DISPENSE',
-                'quantity_change' => -$qty,
-                'balance_before' => $balanceBefore,
-                'balance_after' => $balanceAfter,
-                'reason' => "Clinical Rx Dispense for {$prescription->encounter->patient->name} ({$prescription->encounter->encounter_number})",
-            ]);
-
-            // 3. Mark Prescription Status
-            $prescription->update([
-                'status' => 'dispensed',
-                'pharmacist_id' => Auth::id(),
-            ]);
-
-            // 4. Auto-post Immutable Patient Charge via Central ChargeService
-            ChargeService::postPharmacyCharge(
-                $prescription->encounter_id,
-                $drug->id,
-                $qty
-            );
-
-            // 5. Update Encounter Status if all medications are fulfilled
-            $hasPending = Prescription::where('encounter_id', $prescription->encounter_id)
-                ->where('status', 'pending')
-                ->exists();
-
-            
-            // 6. Push invoice update to Billing Desk immediately
-            $totalCharges = \App\Models\PatientCharge::where("encounter_id", $prescription->encounter_id)
-                ->where("status", "!=", "reversed")
-                ->sum("total_price");
-
-            Invoice::updateOrCreate(
-                ["encounter_id" => $prescription->encounter_id],
-                [
-                    "invoice_number"   => "INV-" . date("Ymd") . "-" . strtoupper(substr(uniqid(), -4)),
-                    "status"           => "unpaid",
-                    "total_amount"     => $totalCharges,
-                    "amount_paid"      => 0.00,
-                    // Totals preserved by BillingService
-                    "pharmacy_total"   => $totalCharges,
-                ]
-            );
-
-            if (!$hasPending) {
-                $prescription->encounter->update(['status' => 'discharged']);
-            }
-        });
-
-        return redirect()->route('pharmacy.index')->with('message', "Dispensed {$drug->item_name} successfully.");
+        return redirect()->route('pharmacy.index')->with('message', "Dispensed {$itemName} successfully.");
     }
 
     // Direct Walk-In OTC Sale with Stock Audit Log and Settled Invoice
@@ -156,15 +153,15 @@ class PharmacyController extends Controller
             'reference_number' => 'nullable|string|max:100',
         ]);
 
-        $drug = Inventory::findOrFail($validated['inventory_id']);
+        try {
+            $totalAmount = DB::transaction(function () use ($validated) {
+            $drug = Inventory::lockForUpdate()->findOrFail($validated['inventory_id']);
 
-        if ($drug->stock_quantity < $validated['quantity']) {
-            return back()->with('error', "Insufficient stock for OTC sale. Available: {$drug->stock_quantity}");
-        }
+            if ($drug->stock_quantity < $validated['quantity']) {
+                throw new \RuntimeException("Insufficient stock for OTC sale. Available: {$drug->stock_quantity}");
+            }
 
-        $totalAmount = $drug->unit_price * $validated['quantity'];
-
-                DB::transaction(function () use ($drug, $validated, $totalAmount) {
+            $totalAmount = $drug->unit_price * $validated['quantity'];
             $balanceBefore = $drug->stock_quantity;
             $balanceAfter = $balanceBefore - $validated['quantity'];
 
@@ -204,7 +201,12 @@ class PharmacyController extends Controller
                 'reference_number' => $validated['reference_number'] ?? ($validated['payment_method'] === 'Cash' ? 'CSH-' . strtoupper(substr(uniqid(), -5)) : null),
                 'status' => 'completed',
             ]);
-        });
+
+            return $totalAmount;
+            });
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         return redirect()->route('pharmacy.index')->with('message', "OTC Sale completed for {$validated['customer_name']}: KSh " . number_format($totalAmount, 2));
     }

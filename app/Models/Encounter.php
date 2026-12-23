@@ -9,7 +9,7 @@ class Encounter extends Model
 {
     public function doctor()
     {
-        return $this->belongsTo(\App\Models\User::class, 'doctor_id')->withDefault([
+        return $this->belongsTo(\App\Models\User::class, 'assigned_doctor_id')->withDefault([
             'name' => 'Attending Clinician'
         ]);
     }

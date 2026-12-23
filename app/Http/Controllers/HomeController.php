@@ -3,9 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Appointment;
+use App\Models\Bed;
 use App\Models\Encounter;
+use App\Models\Inventory;
+use App\Models\LabOrder;
 use App\Models\Patient;
 use App\Models\Payment;
+use App\Models\Prescription;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -32,6 +36,22 @@ class HomeController extends Controller
             $registeredPatients = Patient::count();
             $totalVisits = Encounter::count();
 
+            $totalBeds = Bed::count();
+            $occupiedBeds = Bed::where('status', 'occupied')->count();
+            $occupancyRate = $totalBeds > 0 ? round(($occupiedBeds / $totalBeds) * 100) : 0;
+            $pendingLabCount = LabOrder::where('status', '!=', 'completed')->count();
+            $pendingRxCount = Prescription::where('status', 'pending')->count();
+            $lowStockCount = Inventory::where('stock_quantity', '<=', 30)->count();
+
+            $stageCounts = [
+                'waiting_triage' => Encounter::where('status', 'waiting_triage')->count(),
+                'waiting_doctor' => Encounter::whereIn('status', ['waiting_doctor', 'in_consultation'])->count(),
+                'waiting_lab' => Encounter::where('status', 'waiting_lab')->count(),
+                'waiting_pharmacy' => Encounter::where('status', 'waiting_pharmacy')->count(),
+                'waiting_billing' => Encounter::where('status', 'waiting_billing')->count(),
+                'discharged' => Encounter::where('status', 'discharged')->count(),
+            ];
+
             $encounters = Encounter::with(['patient'])
                 ->latest('updated_at')
                 ->take(15)
@@ -42,52 +62,48 @@ class HomeController extends Controller
                 'activeClinicians',
                 'registeredPatients',
                 'totalVisits',
-                'encounters'
+                'encounters',
+                'stageCounts',
+                'totalBeds',
+                'occupiedBeds',
+                'occupancyRate',
+                'pendingLabCount',
+                'pendingRxCount',
+                'lowStockCount'
             ));
         }
 
         // 2. Doctor / Clinician Queue
         if ($usertype === 'doctor') {
-            $appointments = Appointment::whereIn('status', ['approved', 'In Progress', 'waiting_doctor'])->latest()->get();
-            return view('doctor.home', compact('appointments'));
+            return redirect()->route('doctor.queue');
         }
 
         // 3. Nurse & Triage Station
         if ($usertype === 'nurse') {
-            $nurseWard = $user->department;
-
-            if ($nurseWard) {
-                $appointments = Appointment::where('status', 'approved')
-                    ->where(function ($query) use ($nurseWard) {
-                        $query->whereHas('patient.bed', function ($q) use ($nurseWard) {
-                            $q->where('ward_name', $nurseWard);
-                        })->orWhere('target_ward', $nurseWard);
-                    })
-                    ->latest()
-                    ->get();
-            } else {
-                $appointments = Appointment::where('status', 'approved')->latest()->get();
-            }
-
-            return view('nurse.home', compact('appointments'));
+            return redirect()->route('triage.index');
         }
 
-        // 4. Pharmacy & Dispensary Station
+        // 4. Laboratory Diagnostics Station
+        if ($usertype === 'lab_tech') {
+            return redirect()->route('lab.index');
+        }
+
+        // 5. Pharmacy & Dispensary Station
         if ($usertype === 'pharmacist') {
-            return app(PharmacyController::class)->index();
+            return redirect()->route('pharmacy.index');
         }
 
-        // 5. Billing & Revenue Desk
+        // 6. Billing & Revenue Desk
         if ($usertype === 'cashier') {
-            return app(BillingController::class)->index();
+            return redirect()->route('billing.index');
         }
 
-        // 6. Reception & Registration Desk
+        // 7. Reception & Registration Desk
         if ($usertype === 'receptionist') {
             return redirect()->route('patients.index');
         }
 
-        // 7. Patient Client Portal (Default / Regular Users)
+        // 8. Patient Client Portal (Default / Regular Users)
         $appointments = Appointment::where('patient_id', $user->id)
             ->orWhere('email', $user->email)
             ->latest()
@@ -169,6 +185,14 @@ class HomeController extends Controller
     public function print_pdf($id)
     {
         $appointment = Appointment::findOrFail($id);
+        $user = Auth::user();
+        $ownsAppointment = (int) $appointment->patient_id === (int) $user->id
+            || ($appointment->email && $appointment->email === $user->email);
+
+        if (! $ownsAppointment && ! $user->hasAnyRole(['admin', 'doctor', 'nurse', 'receptionist'])) {
+            abort(403);
+        }
+
         return view('pdf_view', compact('appointment'));
     }
 }

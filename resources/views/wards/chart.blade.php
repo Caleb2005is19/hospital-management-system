@@ -21,7 +21,7 @@
         </div>
 
         @if(session('success'))
-            <div class="p-3 rounded-xl bg-emerald-950/60 border border-emerald-800 text-emerald-300 text-xs font-semibold">{{ session('success') }}</div>
+            <div role="status" class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-xs font-semibold">{{ session('success') }}</div>
         @endif
 
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
@@ -119,6 +119,8 @@
                 <div class="p-6 text-center text-slate-400 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl">No nursing care logs entered.</div>
             @endforelse
         </div>
+
+        @include('wards.labs_section')
         <!-- Modals -->
         <div x-cloak x-show="vitalModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
             <div @click.away="vitalModal = false" class="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 space-y-3 text-xs">
