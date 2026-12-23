@@ -16,7 +16,7 @@
 <body>
 
     <div class="header">
-        <div class="hospital-name">🏥 St. Laravel Hospital</div>
+        <div class="hospital-name">🏥 St. LifeCare Hospital</div>
         <p>123 Web Framework St, Code City | Phone: 555-0199</p>
     </div>
 

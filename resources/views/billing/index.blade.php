@@ -162,10 +162,14 @@
                                     </span>
                                 </td>
                                 <td class="py-3.5 px-4 text-center">
-                                    <a href="{{ route('billing.show', $inv->encounter_id) }}" 
-                                       class="inline-flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition shadow-sm">
-                                        Open Checkout 💳
-                                    </a>
+                                    @if($inv->encounter_id)
+                                        <a href="{{ route('billing.show', $inv->encounter_id) }}"
+                                           class="inline-flex items-center gap-1 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl transition shadow-sm">
+                                            Open Checkout 💳
+                                        </a>
+                                    @else
+                                        <span class="text-xs font-semibold text-slate-400">No Encounter</span>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

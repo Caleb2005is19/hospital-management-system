@@ -6,26 +6,18 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('beds', function (Blueprint $table) {
             $table->id();
-            $table->string('ward_name'); // e.g., "ICU", "General Ward", "Maternity"
-            $table->string('bed_number'); // e.g., "Bed-101"
-
-            // Who is in the bed? (Nullable = Empty Bed)
-            $table->foreignId('patient_id')->nullable()->constrained('users')->onDelete('set null');
-
+            $table->foreignId('ward_id')->constrained()->cascadeOnDelete();
+            $table->string('bed_number'); // e.g. "B-01", "ICU-04"
+            $table->string('status')->default('available'); // available, occupied, maintenance, reserved
+            $table->text('notes')->nullable();
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('beds');

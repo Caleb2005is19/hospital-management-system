@@ -84,7 +84,7 @@
                                 {{ Str::limit($appoint->prescription, 50) }}
                             </td>
                             <td class="px-5 py-5 border-b border-gray-200 bg-white text-sm">
-                                <a href="{{ url('dispense_view', $appoint->id) }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded text-xs">
+                                <a href="{{ route('pharmacy.index') }}" class="bg-blue-500 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded text-xs">
                                     💊 Dispense
                                 </a>
                             </td>

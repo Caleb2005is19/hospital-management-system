@@ -74,39 +74,65 @@ class AdminController extends Controller
     }
 
     // 5. Delete an Employee
-    public function delete_employee($id)
-    {
-        $user = User::find($id);
 
-        // Prevent Admin from deleting themselves!
-        if ($user->id == Auth::id()) {
-            return redirect()->back()->with('error', 'You cannot delete your own account!');
+    public function delete_employee(Request $request, $id)
+    {
+        $request->validate([
+            'admin_password' => 'required|string',
+        ]);
+
+        if (!Hash::check($request->admin_password, auth()->user()->password)) {
+            return back()->with('error', 'Authorization failed: Incorrect admin password. Employee was not deleted.');
         }
 
+        if ($id == auth()->id()) {
+            return back()->with('error', 'Action rejected: You cannot delete your own active administrator account.');
+        }
+
+        $user = User::findOrFail($id);
+        $name = $user->name;
         $user->delete();
-        return redirect()->back()->with('message', 'Employee account deleted successfully.');
+
+        return redirect()->route('employees.index')->with('message', "Staff member {$name} has been removed.");
     }
 
-    // 6. Show Edit Form
     public function edit_employee_view($id)
     {
-        $user = User::find($id);
+        $user = User::findOrFail($id);
         return view('admin.update_employee', compact('user'));
     }
 
-    // 7. Save Edited Details
     public function edit_employee(Request $request, $id)
     {
-        $user = User::find($id);
-        $user->name = $request->name;
-        $user->email = $request->email;
-        $user->phone = $request->phone;
-        $user->usertype = $request->usertype;
+        $request->validate([
+            'admin_password' => 'required|string',
+            'name'           => 'required|string|max:255',
+            'email'          => 'required|string|email|max:255|unique:users,email,' . $id,
+            'usertype'       => 'required|string',
+            'phone'          => 'nullable|string|max:255',
+            'department'     => 'nullable|string|max:255',
+            'room'           => 'nullable|string|max:255',
+            'password'       => 'nullable|string|min:6',
+        ]);
+
+        if (!Hash::check($request->admin_password, auth()->user()->password)) {
+            return back()->withErrors(['admin_password' => 'Authorization failed: Incorrect admin password.'])->withInput();
+        }
+
+        $user = User::findOrFail($id);
+        $user->name       = $request->name;
+        $user->email      = $request->email;
+        $user->phone      = $request->phone;
+        $user->usertype   = $request->usertype;
         $user->department = $request->department;
-        $user->room = $request->room;
+        $user->room       = $request->room;
+
+        if ($request->filled('password')) {
+            $user->password = Hash::make($request->password);
+        }
 
         $user->save();
 
-        return redirect('/show_employees')->with('message', 'Employee details updated!');
+        return redirect()->route('employees.index')->with('message', "Staff profile for {$user->name} updated successfully.");
     }
 }

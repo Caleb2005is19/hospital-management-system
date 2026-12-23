@@ -102,7 +102,7 @@
 
     <div class="receipt-container">
         <div class="header">
-            <div class="hospital-name">🏥 Laravel General Hospital</div>
+            <div class="hospital-name">🏥 LifeCare General Hospital</div>
             <p>123 Code Street, Tech City</p>
             <p>Tel: +254 700 000 000</p>
         </div>

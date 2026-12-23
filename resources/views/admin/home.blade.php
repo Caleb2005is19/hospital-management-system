@@ -79,6 +79,10 @@
                 <a href="{{ route('billing.index') }}" class="p-3 text-center rounded-xl bg-slate-50 dark:bg-slate-800/60 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition border border-slate-200 dark:border-slate-700">
                     <span class="text-xl block">💳</span>
                     <span class="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1 block">Billing</span>
+				<a href="{{ route('wards.index') }}" class="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 hover:border-blue-500 transition group">
+					<span class="text-xl group-hover:scale-110 transition">🛏️</span>
+					<span class="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1">Wards</span>
+				</a>
                 </a>
             </div>
         </div>
@@ -130,6 +134,10 @@
                                         <a href="{{ route('pharmacy.index') }}" class="text-emerald-600 font-bold hover:underline">Go to Pharmacy →</a>
                                     @elseif($enc->status === 'waiting_billing')
                                         <a href="{{ route('billing.show', $enc->id) }}" class="text-amber-600 font-bold hover:underline">Go to Billing →</a>
+				<a href="{{ route('wards.index') }}" class="flex flex-col items-center justify-center p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 hover:border-blue-500 transition group">
+					<span class="text-xl group-hover:scale-110 transition">🛏️</span>
+					<span class="text-[11px] font-bold text-slate-700 dark:text-slate-300 mt-1">Wards</span>
+				</a>
                                     @else
                                         <span class="text-slate-400">Completed</span>
                                     @endif

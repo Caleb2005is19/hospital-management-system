@@ -138,7 +138,7 @@ class PharmacyController extends Controller
             );
 
             if (!$hasPending) {
-                $prescription->encounter->update(['status' => 'waiting_billing']);
+                $prescription->encounter->update(['status' => 'discharged']);
             }
         });
 
@@ -164,7 +164,7 @@ class PharmacyController extends Controller
 
         $totalAmount = $drug->unit_price * $validated['quantity'];
 
-        DB::transaction(function () use ($drug, $validated, $totalAmount) {
+                DB::transaction(function () use ($drug, $validated, $totalAmount) {
             $balanceBefore = $drug->stock_quantity;
             $balanceAfter = $balanceBefore - $validated['quantity'];
 
@@ -182,30 +182,25 @@ class PharmacyController extends Controller
                 'reason' => "OTC Direct Sale to {$validated['customer_name']} (Paid via {$validated['payment_method']})",
             ]);
 
-            // 3. Create Settled OTC Invoice
+            // 3. Create Settled Inpatient/OTC Invoice Rollup
             $invoice = Invoice::create([
+                'encounter_id' => null,
                 'invoice_number' => 'OTC-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4)),
+                'consultation_fee' => 0,
+                'lab_total' => 0,
+                'pharmacy_total' => $totalAmount,
                 'total_amount' => $totalAmount,
                 'amount_paid' => $totalAmount,
                 'status' => 'paid',
-                'created_by' => Auth::id(),
             ]);
 
-            // 4. Create Line Item
-            InvoiceItem::create([
-                'invoice_id' => $invoice->id,
-                'description' => "OTC Drug Sale: {$drug->item_name} ({$validated['customer_name']})",
-                'quantity' => $validated['quantity'],
-                'unit_price' => $drug->unit_price,
-                'total_price' => $totalAmount,
-            ]);
-
-            // 5. Post Payment Transaction
+            // 4. Post Payment Transaction
             Payment::create([
                 'invoice_id' => $invoice->id,
                 'cashier_id' => Auth::id(),
                 'amount' => $totalAmount,
                 'payment_method' => $validated['payment_method'],
+                'payment_number' => 'PAY-' . strtoupper(substr(uniqid(), -6)),
                 'reference_number' => $validated['reference_number'] ?? ($validated['payment_method'] === 'Cash' ? 'CSH-' . strtoupper(substr(uniqid(), -5)) : null),
                 'status' => 'completed',
             ]);
