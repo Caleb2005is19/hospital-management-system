@@ -1,31 +1,39 @@
-        <!-- TAB 5: BED ALLOCATION & TRANSFER AUDIT HISTORY -->
-        <div x-show="tab === 'history'" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Immutable Bed & Ward Movement Log
-            </h3>
-            <div class="relative pl-6 border-l-2 border-slate-200 dark:border-slate-800 space-y-6">
-                @forelse($admission->bedMovements as $movement)
-                    <div class="relative">
-                        <!-- Timeline bullet point -->
-                        <div class="absolute -left-[31px] top-0.5 w-3.5 h-3.5 rounded-full border-2 border-white dark:border-slate-900 bg-blue-500"></div>
-                        <div>
-                            <span class="text-[11px] font-bold text-slate-500">{{ $movement->moved_at->format('d M Y, H:i') }}</span>
-                            <p class="text-xs font-bold text-slate-900 dark:text-white mt-0.5">
-                                @if($movement->fromBed)
-                                    Transferred from <span class="text-amber-500">{{ $movement->fromBed->ward->name }} (Bed {{ $movement->fromBed->bed_number }})</span>
-                                    &rarr; To <span class="text-emerald-500">{{ $movement->toBed->ward->name }} (Bed {{ $movement->toBed->bed_number }})</span>
+<!-- TAB: BED TRANSFER & AUDIT HISTORY -->
+<div x-show="tab === 'history'" x-cloak class="hms-card overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-200 dark:border-[#24324B]">
+        <h2 class="hms-section-title text-sm">Bed Movement &amp; Transfer Audit Trail</h2>
+        <p class="text-xs text-slate-500 dark:text-slate-400">Immutable record of initial admission and every inter-bed or inter-ward transfer</p>
+    </div>
+
+    <div class="p-5">
+        <ol class="relative border-l-2 border-slate-200 dark:border-[#24324B] space-y-4 ml-2">
+            @forelse($admission->bedMovements as $move)
+                <li class="ml-5">
+                    <span class="w-3 h-3 rounded-full bg-[#1976D2] ring-4 ring-[#E3F2FD] dark:ring-blue-950 absolute -left-[7px] mt-1.5" aria-hidden="true"></span>
+                    <div class="hms-subcard p-3.5 text-xs space-y-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="font-bold text-slate-900 dark:text-white">
+                                @if($move->fromBed)
+                                    {{ $move->fromBed->ward->name ?? 'Ward' }} ({{ $move->fromBed->bed_number }})
+                                    <span class="text-[#1976D2] mx-1">&rarr;</span>
+                                    {{ $move->toBed->ward->name ?? 'Ward' }} ({{ $move->toBed->bed_number }})
                                 @else
-                                    Initial Admission &rarr; Assigned to <span class="text-emerald-500">{{ $movement->toBed->ward->name }} (Bed {{ $movement->toBed->bed_number }})</span>
+                                    Admitted to {{ $move->toBed->ward->name ?? 'Ward' }} &mdash; Bed {{ $move->toBed->bed_number ?? '-' }}
                                 @endif
                             </p>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                Reason: <span class="text-slate-700 dark:text-slate-300 font-medium">{{ $movement->reason ?? 'Initial Intake' }}</span>
-                            </p>
-                            <span class="text-[10px] text-slate-400">Logged by: {{ $movement->movedBy->name ?? 'System' }}</span>
+                            <span class="font-mono text-[11px] text-slate-500">
+                                {{ $move->moved_at ? $move->moved_at->format('d M Y, H:i') : '—' }}
+                            </span>
                         </div>
+                        <p class="text-slate-600 dark:text-slate-300">
+                            {{ $move->reason ?: 'Bed assignment' }}
+                            &bull; <span class="text-slate-500">By {{ $move->movedBy->name ?? 'Staff' }}</span>
+                        </p>
                     </div>
-                @empty
-                    <p class="text-xs text-slate-500">No movement history recorded.</p>
-                @endforelse
-            </div>
-        </div>
+                </li>
+            @empty
+                <li class="ml-5 text-sm text-slate-500 italic">No bed movements recorded.</li>
+            @endforelse
+        </ol>
+    </div>
+</div>

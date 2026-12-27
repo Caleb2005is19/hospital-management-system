@@ -31,4 +31,16 @@ class InpatientMedication extends Model
     {
         return $this->belongsTo(User::class, 'prescribed_by');
     }
+
+    public function administrations()
+    {
+        return $this->hasMany(MedicationAdministration::class, 'inpatient_medication_id')
+            ->latest('scheduled_time');
+    }
+
+    public function latestAdministration()
+    {
+        return $this->hasOne(MedicationAdministration::class, 'inpatient_medication_id')
+            ->latestOfMany('scheduled_time');
+    }
 }

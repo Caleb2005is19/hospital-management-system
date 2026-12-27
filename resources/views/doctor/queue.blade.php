@@ -1,70 +1,80 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            👨‍⚕️ Doctor Consultation Queue
-        </h2>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h1 class="hms-page-title">Doctor Consultation Queue</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Triaged patients awaiting clinical review, diagnostic orders, and prescriptions
+                </p>
+            </div>
+            <span class="hms-badge-blue self-start sm:self-auto tabular-nums">
+                <x-icon name="stethoscope" class="w-3.5 h-3.5" />
+                {{ $encounters->count() }} Active
+            </span>
+        </div>
     </x-slot>
 
-    <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-
+    <div class="space-y-5">
         @if(session('message'))
-            <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg shadow-sm">
-                {{ session('message') }}
+            <div role="status" class="hms-alert-success">
+                <x-icon name="check-circle" class="w-4 h-4 shrink-0" />
+                <span>{{ session('message') }}</span>
             </div>
         @endif
 
-        <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
-            <h3 class="text-lg font-bold text-gray-800 mb-4">Patients Waiting in Consultation Queue ({{ $encounters->count() }})</h3>
-
+        <section class="hms-card overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-gray-200 text-sm">
-                    <thead class="bg-gray-50 text-gray-600 uppercase text-xs">
+                <table class="w-full text-left border-collapse">
+                    <thead>
                         <tr>
-                            <th class="py-3 px-4 text-left">Priority</th>
-                            <th class="py-3 px-4 text-left">Encounter No.</th>
-                            <th class="py-3 px-4 text-left">Patient Details</th>
-                            <th class="py-3 px-4 text-left">Triage Vitals Summary</th>
-                            <th class="py-3 px-4 text-center">Action</th>
+                            <th scope="col" class="hms-th">Priority</th>
+                            <th scope="col" class="hms-th">Encounter</th>
+                            <th scope="col" class="hms-th">Patient</th>
+                            <th scope="col" class="hms-th">Triage Vitals Summary</th>
+                            <th scope="col" class="hms-th text-right">Action</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-gray-100">
+                    <tbody class="divide-y divide-slate-100 dark:divide-[#1C2A42]">
                         @forelse($encounters as $encounter)
-                            <tr class="hover:bg-gray-50">
-                                <td class="py-3 px-4">
-                                    <span class="px-2 py-1 text-xs font-bold rounded-full
-                                        {{ $encounter->triage?->priority === 'Emergency' ? 'bg-red-200 text-red-800' : 
-                                          ($encounter->triage?->priority === 'Urgent' ? 'bg-orange-200 text-orange-800' : 'bg-gray-100 text-gray-700') }}">
-                                        {{ $encounter->triage?->priority ?? 'Standard' }}
-                                    </span>
+                            @php
+                                $prioBadge = match($encounter->triage?->priority) {
+                                    'Emergency', 'Very Urgent' => 'hms-badge-danger',
+                                    'Urgent' => 'hms-badge-warning',
+                                    default => 'hms-badge-neutral',
+                                };
+                            @endphp
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-[#17233B]/70 transition">
+                                <td class="hms-td">
+                                    <span class="{{ $prioBadge }}">{{ $encounter->triage?->priority ?? 'Standard' }}</span>
                                 </td>
-                                <td class="py-3 px-4 font-bold text-blue-600">
+                                <td class="hms-td font-mono text-xs font-semibold text-[#1976D2] dark:text-[#64B5F6]">
                                     {{ $encounter->encounter_number }}
                                 </td>
-                                <td class="py-3 px-4 font-medium text-gray-900">
-                                    {{ $encounter->patient->name }}
-                                    <span class="text-xs text-gray-400 block">{{ $encounter->patient->patient_number }} | {{ $encounter->patient->gender }}</span>
+                                <td class="hms-td">
+                                    <span class="font-semibold text-slate-900 dark:text-white block">{{ $encounter->patient->name ?? 'Patient' }}</span>
+                                    <span class="text-xs text-slate-500 font-mono">{{ $encounter->patient->patient_number ?? '' }} &bull; {{ $encounter->patient->gender ?? '' }}</span>
                                 </td>
-                                <td class="py-3 px-4 text-gray-600 text-xs">
+                                <td class="hms-td text-xs">
                                     @if($encounter->triage)
-                                        <div class="space-y-0.5">
-                                            <div><strong>BP:</strong> {{ $encounter->triage->bp ?? 'N/A' }} | <strong>Temp:</strong> {{ $encounter->triage->temp ? $encounter->triage->temp . '°C' : 'N/A' }}</div>
-                                            <div><strong>PR:</strong> {{ $encounter->triage->pulse ?? 'N/A' }} bpm | <strong>SpO2:</strong> {{ $encounter->triage->spo2 ? $encounter->triage->spo2 . '%' : 'N/A' }}</div>
-                                            <div class="text-gray-500 italic">"{{ Str::limit($encounter->triage->chief_complaint, 40) }}"</div>
+                                        <div class="space-y-0.5 tabular-nums">
+                                            <div><strong>BP:</strong> {{ $encounter->triage->bp ?? 'N/A' }} &bull; <strong>Temp:</strong> {{ $encounter->triage->temp ? $encounter->triage->temp . '°C' : 'N/A' }}</div>
+                                            <div><strong>PR:</strong> {{ $encounter->triage->pulse ?? 'N/A' }} bpm &bull; <strong>SpO2:</strong> {{ $encounter->triage->spo2 ? $encounter->triage->spo2 . '%' : 'N/A' }}</div>
+                                            <div class="text-slate-500 italic">"{{ Str::limit($encounter->triage->chief_complaint, 45) }}"</div>
                                         </div>
                                     @else
-                                        <span class="text-gray-400 italic">No triage recorded</span>
+                                        <span class="text-slate-500 italic">No triage recorded</span>
                                     @endif
                                 </td>
-                                <td class="py-3 px-4 text-center">
-                                    <a href="{{ route('doctor.consult', $encounter->id) }}" 
-                                       class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2 rounded-lg transition shadow">
-                                        Start Consult 🩺
+                                <td class="hms-td text-right">
+                                    <a href="{{ route('doctor.consult', $encounter->id) }}" class="hms-btn-primary">
+                                        Start Consult
+                                        <x-icon name="arrow-right" class="w-3.5 h-3.5" />
                                     </a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-8 text-center text-gray-400">
+                                <td colspan="5" class="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
                                     No patients currently queued for consultation.
                                 </td>
                             </tr>
@@ -72,6 +82,6 @@
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
     </div>
 </x-app-layout>

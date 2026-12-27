@@ -1,0 +1,5 @@
+@'
+- name: ollama_chat/qwen2.5-coder:3b
+  extra_params:
+    num_ctx: 4096
+'@ | Set-Content -Path .\.aider.model.settings.yml -Encoding utf8

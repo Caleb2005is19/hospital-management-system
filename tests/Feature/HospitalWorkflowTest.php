@@ -196,8 +196,64 @@ class HospitalWorkflowTest extends TestCase
         $this->actingAs($admin)->get(route('wards.index'))->assertOk()->assertSee('John Mwangi');
         $this->actingAs($admin)->get(route('wards.handover'))->assertOk()->assertSee('John Mwangi');
         $admission = $bed->fresh()->currentAdmission;
+
+        // Bedside observations (triggers NEWS2 EWS calculation)
+        $this->actingAs($admin)->post(route('wards.vitals.store', $admission->id), [
+            'temperature' => 38.6,
+            'systolic_bp' => 98,
+            'diastolic_bp' => 64,
+            'pulse_rate' => 116,
+            'respiratory_rate' => 24,
+            'spo2' => 92,
+            'pain_score' => 4,
+            'nurse_notes' => 'Febrile and tachycardic, escalated to MO',
+        ])->assertRedirect();
+
+        // Chart medication, sign given, then discontinue
+        $this->actingAs($admin)->post(route('wards.medications.store', $admission->id), [
+            'drug_name' => 'Ceftriaxone 1g',
+            'dosage' => '1g',
+            'route' => 'IV',
+            'frequency' => 'OD',
+        ])->assertRedirect();
+        $ipMed = \App\Models\InpatientMedication::firstOrFail();
+        $this->actingAs($admin)->post(route('wards.meds.administer', $ipMed->id), [
+            'status' => 'given',
+        ])->assertRedirect();
+        $this->actingAs($admin)->post(route('wards.meds.discontinue', $ipMed->id))->assertRedirect();
+        $this->assertEquals('discontinued', $ipMed->fresh()->status);
+
+        // Bedside lab request & result update
+        $this->actingAs($admin)->post(route('wards.labs.store', $admission->id), [
+            'test_name' => 'Blood Culture',
+            'priority' => 'stat',
+        ])->assertRedirect();
+        $ipLab = \App\Models\InpatientLabRequest::firstOrFail();
+        $this->actingAs($admin)->post(route('wards.labs.update', $ipLab->id), [
+            'status' => 'completed',
+            'results' => 'No growth at 48h',
+        ])->assertRedirect();
+        $this->assertEquals('completed', $ipLab->fresh()->status);
+
+        // Admin dashboard displays real escalation alert
+        $this->actingAs($admin)->get('/home')->assertOk()->assertSee('Clinical Escalation Alert');
+
+        // Chart renders cleanly with EWS, lab, and bed history
         $this->actingAs($admin)->get(route('wards.chart', $admission->id))
             ->assertOk()
-            ->assertSee('Order Laboratory Investigation');
+            ->assertSee('Order Bedside Lab Investigation')
+            ->assertSee('Bed Movement');
+
+        // Discharge sends bed to cleaning, then mark Clean & Ready
+        $this->actingAs($admin)->post(route('wards.discharge', $admission->id), [
+            'discharge_notes' => 'Stable, discharged home',
+            'send_to_cleaning' => 1,
+        ])->assertRedirect(route('wards.index'));
+        $this->assertEquals('cleaning', $bed->fresh()->status);
+
+        $this->actingAs($admin)->post(route('wards.beds.status', $bed->id), [
+            'status' => 'available',
+        ])->assertRedirect();
+        $this->assertEquals('available', $bed->fresh()->status);
     }
 }

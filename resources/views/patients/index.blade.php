@@ -1,3 +1,8 @@
+@if(session('warning') || $errors->any())
+    <div class="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
+        ⚠️ {{ session('warning') ?? $errors->first() }}
+    </div>
+@endif
 <x-app-layout>
     <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8 space-y-6">
 

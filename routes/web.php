@@ -146,6 +146,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 
     Route::middleware('role:admin,nurse,doctor')->group(function () {
+        Route::match(['post', 'patch'], '/wards/beds/{bed}/status', [WardController::class, 'updateBedStatus'])->name('wards.beds.status');
         Route::post('/wards/discharge/{id}', [WardController::class, 'dischargePatient'])->name('wards.discharge');
         Route::post('/admissions/{id}/vitals', [WardController::class, 'storeVital'])->name('wards.vitals.store');
         Route::post('/admissions/{id}/notes', [WardController::class, 'storeRoundNote'])->name('wards.notes.store');
@@ -153,6 +154,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/admissions/{id}/transfer', [WardController::class, 'transferBed'])->name('wards.transfer');
         Route::post('/admissions/{id}/nursing-care', [WardController::class, 'storeNursingCare'])->name('wards.nursing.store');
         Route::post('/admissions/{id}/lab-requests', [WardController::class, 'storeLabRequest'])->name('wards.labs.store');
+        Route::post('/inpatient-labs/{id}/update', [WardController::class, 'updateLabRequest'])->name('wards.labs.update');
+        Route::post('/inpatient-meds/{id}/discontinue', [WardController::class, 'discontinueMedication'])->name('wards.meds.discontinue');
         Route::post('/wards-handover/takeover', [WardController::class, 'acknowledgeShiftTakeover'])->name('wards.handover.takeover');
     });
 

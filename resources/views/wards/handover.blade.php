@@ -1,92 +1,156 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
-                <a href="{{ route('wards.index') }}" class="text-xs font-semibold text-blue-600 dark:text-blue-400 hover:underline">&larr; Back to Ward Grid</a>
-                <h1 class="text-2xl font-black text-slate-900 dark:text-white mt-1">Shift Handover Board</h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Active inpatients, latest vitals flags, and active medication orders</p>
+                <a href="{{ route('wards.index') }}" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1976D2] dark:text-[#64B5F6] hover:underline mb-1">
+                    <x-icon name="arrow-left" class="w-3.5 h-3.5" />
+                    Back to Ward Bed Board
+                </a>
+                <h1 class="hms-page-title">SBAR Shift Handover Board</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Acuity-sorted inpatient summary highlighting EWS escalations, pending labs, active meds, and nursing notes
+                </p>
             </div>
-            <form method="POST" action="{{ route('wards.handover.takeover') }}">
-                @csrf
-                <button type="submit" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-sm transition">
-                    Acknowledge &amp; Take Over Shift as {{ auth()->user()->name }}
+            <div class="flex flex-wrap items-center gap-2 no-print">
+                <button type="button" onclick="window.print()" class="hms-btn-secondary">
+                    <x-icon name="printer" class="w-4 h-4" />
+                    Print Handover
                 </button>
-            </form>
+                <form method="POST" action="{{ route('wards.handover.takeover') }}">
+                    @csrf
+                    <button type="submit" class="hms-btn-teal">
+                        <x-icon name="check-circle" class="w-4 h-4" />
+                        Accept Shift as {{ auth()->user()->name }}
+                    </button>
+                </form>
+            </div>
         </div>
     </x-slot>
 
     <div class="space-y-5">
         @if(session('success'))
-            <div role="status" class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-sm font-medium">
-                {{ session('success') }}
+            <div role="status" class="hms-alert-success">
+                <x-icon name="check-circle" class="w-4 h-4 shrink-0" />
+                <span>{{ session('success') }}</span>
             </div>
         @endif
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
             @forelse($admissions as $adm)
                 @php
                     $v = $adm->vitals->first();
-                    $fever = $v && $v->temperature >= 38.0;
-                    $hypoxia = $v && $v->spo2 && $v->spo2 < 94;
+                    $ews = $v?->earlyWarning();
+                    $isAlert = $ews && in_array($ews['level'], ['high', 'medium'], true);
+                    $latestNote = $adm->nursingAssessments->first();
+                    $latestSoap = $adm->wardNotes->first();
+                    $intake = (int) $adm->nursingAssessments->sum('fluid_intake_ml');
+                    $output = (int) $adm->nursingAssessments->sum('fluid_output_ml');
+                    $net = $intake - $output;
                 @endphp
-                <article class="bg-white dark:bg-slate-900 border {{ ($fever || $hypoxia) ? 'border-rose-400 dark:border-rose-600 ring-1 ring-rose-200 dark:ring-rose-900/50' : 'border-slate-200 dark:border-slate-800' }} rounded-2xl p-5 shadow-sm space-y-4">
-                    <div class="flex justify-between items-start gap-2">
+                <article class="hms-card p-5 space-y-4 {{ $isAlert ? 'border-l-4 border-l-[#D32F2F] dark:border-l-red-500' : 'border-l-4 border-l-[#1976D2] dark:border-l-[#26C6DA]' }}">
+                    <!-- S: Situation -->
+                    <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#1C2A42]">
                         <div>
-                            <h2 class="text-base font-black text-slate-900 dark:text-white">{{ $adm->patient->name ?? 'Patient' }}</h2>
-                            <span class="text-xs text-blue-700 dark:text-blue-400 font-bold">{{ $adm->bed->ward->name ?? 'Ward' }} &bull; Bed {{ $adm->bed->bed_number ?? '-' }}</span>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 class="text-base font-bold text-slate-900 dark:text-white">{{ $adm->patient->name ?? 'Patient' }}</h2>
+                                <span class="font-mono text-xs font-semibold text-[#1976D2] dark:text-[#64B5F6]">{{ $adm->bed->bed_number ?? '-' }}</span>
+                                <span class="hms-badge-neutral text-[10px]">{{ $adm->lengthOfStayLabel() }}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                {{ $adm->bed->ward->name ?? 'Ward' }} &bull; {{ $adm->admission_reason ?: 'Under observation' }}
+                            </p>
                         </div>
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800">
-                            Nurse: {{ $adm->nurseInCharge->name ?? 'Unassigned' }}
-                        </span>
+
+                        @if($ews)
+                            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold border shrink-0 {{ $ews['badge'] }}">
+                                EWS {{ $ews['score'] }}
+                            </span>
+                        @else
+                            <span class="hms-badge-neutral text-[10px]">Needs Obs</span>
+                        @endif
                     </div>
 
-                    @if($fever || $hypoxia)
-                        <div role="alert" class="px-3 py-1.5 rounded-lg bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 text-rose-700 dark:text-rose-300 text-xs font-bold">
-                            Clinical Alert: {{ $fever ? 'Elevated Temperature' : '' }}{{ ($fever && $hypoxia) ? ' • ' : '' }}{{ $hypoxia ? 'Low SpO2 (<94%)' : '' }}
-                        </div>
-                    @endif
+                    <!-- B: Background -->
+                    <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-600 dark:text-slate-300">
+                        <span><strong>MO:</strong> {{ $adm->doctor->name ?? 'Unassigned' }}</span>
+                        <span><strong>Nurse:</strong> {{ $adm->nurseInCharge->name ?? 'Ward Pool' }}</span>
+                        @if($adm->patient?->allergies)
+                            <span class="hms-badge-danger text-[10px]">
+                                <x-icon name="alert-triangle" class="w-3 h-3" />
+                                Allergy: {{ $adm->patient->allergies }}
+                            </span>
+                        @endif
+                    </div>
 
-                    <div class="grid grid-cols-4 gap-2 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 p-3 rounded-xl text-center text-xs">
-                        <div>
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 block">Temp</span>
-                            <strong class="text-sm {{ $fever ? 'text-rose-600 dark:text-rose-400' : 'text-slate-900 dark:text-white' }}">{{ $v->temperature ?? '-' }}°C</strong>
+                    <!-- A: Assessment (Latest Observations + Fluid Balance) -->
+                    <div class="grid grid-cols-5 gap-2 text-center text-xs">
+                        <div class="hms-subcard p-2">
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">Temp</span>
+                            <strong class="tabular-nums {{ ($v && $v->temperature >= 38) ? 'text-[#D32F2F] dark:text-red-400' : 'text-slate-900 dark:text-white' }}">{{ $v->temperature ?? '-' }}°C</strong>
                         </div>
-                        <div>
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 block">BP</span>
-                            <strong class="text-sm text-slate-900 dark:text-white">{{ $v && $v->systolic_bp ? $v->systolic_bp . '/' . $v->diastolic_bp : '-' }}</strong>
+                        <div class="hms-subcard p-2">
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">BP</span>
+                            <strong class="tabular-nums text-slate-900 dark:text-white">{{ ($v && $v->systolic_bp) ? $v->systolic_bp . '/' . $v->diastolic_bp : '-' }}</strong>
                         </div>
-                        <div>
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 block">Pulse</span>
-                            <strong class="text-sm text-slate-900 dark:text-white">{{ $v->pulse_rate ?? '-' }}</strong>
+                        <div class="hms-subcard p-2">
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">Pulse</span>
+                            <strong class="tabular-nums text-slate-900 dark:text-white">{{ $v->pulse_rate ?? '-' }}</strong>
                         </div>
-                        <div>
-                            <span class="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400 block">SpO2</span>
-                            <strong class="text-sm {{ $hypoxia ? 'text-amber-600 dark:text-amber-400' : 'text-blue-700 dark:text-blue-400' }}">{{ $v && $v->spo2 ? $v->spo2 . '%' : '-' }}</strong>
+                        <div class="hms-subcard p-2">
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">SpO2</span>
+                            <strong class="tabular-nums {{ ($v && $v->spo2 && $v->spo2 < 94) ? 'text-[#D32F2F] dark:text-red-400' : 'text-[#1976D2] dark:text-[#26C6DA]' }}">{{ ($v && $v->spo2) ? $v->spo2 . '%' : '-' }}</strong>
+                        </div>
+                        <div class="hms-subcard p-2">
+                            <span class="block text-[10px] font-semibold uppercase text-slate-500">I/O Net</span>
+                            <strong class="tabular-nums {{ $net >= 0 ? 'text-[#009688] dark:text-teal-400' : 'text-[#D32F2F] dark:text-red-400' }}">{{ $net >= 0 ? '+' : '' }}{{ $net }}</strong>
                         </div>
                     </div>
 
-                    <div>
-                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Active Medications</span>
-                        <div class="mt-1.5 flex flex-wrap gap-1.5">
-                            @forelse($adm->medications as $m)
-                                <span class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300">
-                                    {{ $m->drug_name }} ({{ $m->dosage }} {{ $m->route }})
-                                </span>
-                            @empty
-                                <span class="text-xs text-slate-500 italic">No active scheduled medications</span>
-                            @endforelse
+                    <!-- R: Recommendations (Meds, Pending Labs, Handover Note) -->
+                    <div class="space-y-2 text-xs">
+                        <div>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Active Medications ({{ $adm->medications->count() }})</span>
+                            <div class="mt-1 flex flex-wrap gap-1.5">
+                                @forelse($adm->medications as $m)
+                                    <span class="hms-badge-teal text-[10px]">{{ $m->drug_name }} &bull; {{ $m->dosage }} {{ $m->route }}</span>
+                                @empty
+                                    <span class="text-slate-500 italic">No active orders</span>
+                                @endforelse
+                            </div>
                         </div>
+
+                        @if($adm->labRequests->count() > 0)
+                            <div>
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-500">Pending Labs ({{ $adm->labRequests->count() }})</span>
+                                <div class="mt-1 flex flex-wrap gap-1.5">
+                                    @foreach($adm->labRequests as $l)
+                                        <span class="{{ $l->priority === 'stat' ? 'hms-badge-danger' : 'hms-badge-warning' }} text-[10px]">
+                                            {{ strtoupper($l->priority) }}: {{ $l->test_name }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endif
+
+                        @if($latestNote?->shift_handover_notes || $latestSoap?->plan)
+                            <div class="p-2.5 rounded-xl bg-[#EEF6FE] dark:bg-blue-950/30 border border-blue-200/80 dark:border-blue-800/60 text-slate-700 dark:text-slate-200">
+                                <strong>Action / Plan:</strong> {{ $latestNote?->shift_handover_notes ?: $latestSoap?->plan }}
+                            </div>
+                        @endif
                     </div>
 
-                    <div class="pt-2 border-t border-slate-100 dark:border-slate-800 text-right">
-                        <a href="{{ route('wards.chart', $adm->id) }}" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
-                            Open Inpatient Chart &rarr;
+                    <div class="pt-2 border-t border-slate-100 dark:border-[#1C2A42] flex justify-end no-print">
+                        <a href="{{ route('wards.chart', $adm->id) }}" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1976D2] dark:text-[#64B5F6] hover:underline">
+                            Open Bedside Chart
+                            <x-icon name="arrow-right" class="w-3.5 h-3.5" />
                         </a>
                     </div>
                 </article>
             @empty
-                <div class="md:col-span-2 p-10 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl text-slate-500 dark:text-slate-400 text-sm">
-                    All inpatient beds are currently vacant.
+                <div class="lg:col-span-2 hms-card p-12 text-center space-y-2">
+                    <x-icon name="bed-double" class="w-8 h-8 text-slate-400 mx-auto" />
+                    <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">No active inpatients on ward</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">All inpatient beds are currently vacant.</p>
                 </div>
             @endforelse
         </div>

@@ -1,30 +1,30 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
-                <h2 class="font-black text-2xl text-slate-900 leading-tight flex items-center gap-2">
-                    <span class="p-2 bg-teal-100 text-teal-700 rounded-xl text-lg">🩺</span>
-                    Clinical Encounter — {{ $encounter->patient->name }}
-                </h2>
-                <p class="text-xs text-slate-500 font-mono mt-0.5">Encounter ID: {{ $encounter->encounter_number }} • Visit Type: {{ $encounter->type }}</p>
+                <a href="{{ route('doctor.queue') }}" class="inline-flex items-center gap-1 text-xs font-semibold text-[#1976D2] dark:text-[#64B5F6] hover:underline mb-1">
+                    <x-icon name="arrow-left" class="w-3.5 h-3.5" />
+                    Back to Consultation Queue
+                </a>
+                <h1 class="hms-page-title">Clinical Encounter &mdash; {{ $encounter->patient->name }}</h1>
+                <p class="text-xs text-slate-500 dark:text-slate-400 font-mono mt-1">{{ $encounter->encounter_number }} &bull; Visit Type: {{ $encounter->type }}</p>
             </div>
-            <a href="{{ route('doctor.queue') }}" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-xl transition">
-                ← Back to Queue
-            </a>
         </div>
     </x-slot>
 
-    <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="space-y-6">
 
         @if(session('message'))
-            <div class="bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm text-xs font-semibold text-emerald-800">
-                ✓ {{ session('message') }}
+            <div role="status" class="hms-alert-success">
+                <x-icon name="check-circle" class="w-4 h-4 shrink-0" />
+                <span>{{ session('message') }}</span>
             </div>
         @endif
 
         @if($errors->any())
-            <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm text-xs text-red-700">
-                <ul class="list-disc pl-5 space-y-0.5 font-medium">
+            <div role="alert" class="hms-alert-error">
+                <x-icon name="alert-triangle" class="w-4 h-4 shrink-0" />
+                <ul class="list-disc pl-4 space-y-0.5">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
                     @endforeach
@@ -33,10 +33,10 @@
         @endif
 
         <!-- Patient & Triage Summary Banner -->
-        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+        <div class="hms-card p-5 grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
             <div>
-                <span class="text-slate-400 font-bold uppercase text-[10px] block tracking-wider">Patient Demographics</span>
-                <strong class="text-base text-slate-900 block font-black">{{ $encounter->patient->name }}</strong>
+                <span class="text-slate-500 font-bold uppercase text-[10px] block tracking-wider">Patient Demographics</span>
+                <strong class="text-base text-slate-900 dark:text-white block font-bold">{{ $encounter->patient->name }}</strong>
                 <span class="text-xs text-slate-500 font-mono">
                     {{ $encounter->patient->patient_number }} • {{ $encounter->patient->gender }} • 
                     {{ $encounter->patient->dob ? \Carbon\Carbon::parse($encounter->patient->dob)->age . ' yrs' : 'Age N/A' }}
@@ -44,13 +44,13 @@
             </div>
 
             <div>
-                <span class="text-slate-400 font-bold uppercase text-[10px] block tracking-wider">Allergies & Contraindications</span>
-                <strong class="text-sm {{ $encounter->patient->allergies ? 'text-red-600 font-bold' : 'text-slate-500' }} block mt-0.5">
+                <span class="text-slate-500 font-bold uppercase text-[10px] block tracking-wider">Allergies & Contraindications</span>
+                <strong class="text-sm {{ $encounter->patient->allergies ? 'text-[#D32F2F] dark:text-red-400 font-bold' : 'text-slate-500' }} block mt-0.5">
                     {{ $encounter->patient->allergies ?? 'No Known Allergies' }}
                 </strong>
             </div>
 
-            <div class="md:col-span-2 bg-slate-50 p-4 rounded-xl border border-slate-200">
+            <div class="md:col-span-2 hms-subcard p-4">
                 <div class="flex justify-between items-center mb-1.5">
                     <span class="text-indigo-900 font-bold text-[11px] uppercase tracking-wider">Triage Vitals Baseline</span>
                     <span class="px-2 py-0.5 rounded text-[10px] font-extrabold uppercase
@@ -78,10 +78,8 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
             <!-- LEFT COLUMN: Consultation & Diagnosis Form (2 Cols) -->
-            <div class="lg:col-span-2 bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
-                <h3 class="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                    <span>✍️</span> Clinical Examination & Decision Notes
-                </h3>
+            <div class="lg:col-span-2 hms-card p-6">
+                <h2 class="hms-section-title text-base mb-4">Clinical Examination &amp; Decision Notes</h2>
 
                 <!-- FORM 1: CONSULTATION NOTE & ENCOUNTER ROUTING -->
                 <form method="POST" action="{{ route('doctor.store', $encounter->id) }}" class="space-y-4 text-sm">
@@ -136,15 +134,15 @@
             <div class="space-y-6">
 
                 <!-- 1. LAB ORDERS & LIVE FINDINGS CARD -->
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-purple-100 space-y-3">
+                <div class="hms-card p-5 space-y-3">
                     <div class="flex justify-between items-center">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-purple-900 flex items-center gap-1.5">
-                            <span>🧪</span> Laboratory Investigations
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-purple-700 dark:text-purple-400">
+                            Laboratory Investigations
                         </h3>
                         @if($encounter->labOrders && $encounter->labOrders->count() > 0)
-                            <a href="{{ route('lab.print', $encounter->id) }}" target="_blank" 
-                               class="text-[11px] font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 px-2.5 py-1 rounded-lg border border-purple-200 transition flex items-center gap-1">
-                                <span>🖨️</span> Print Lab Slip
+                            <a href="{{ route('lab.print', $encounter->id) }}" target="_blank" rel="noopener"
+                               class="text-[11px] font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/50 hover:bg-purple-100 px-2.5 py-1 rounded-lg border border-purple-200 dark:border-purple-800 transition inline-flex items-center gap-1">
+                                <x-icon name="printer" class="w-3 h-3" /> Print Lab Slip
                             </a>
                         @endif
                     </div>
@@ -152,22 +150,22 @@
                     <!-- Lab Test Requisition Form -->
                     <form method="POST" action="{{ route('lab.order', $encounter->id) }}" class="space-y-3">
                         @csrf
-                        <div class="space-y-1.5 max-h-44 overflow-y-auto border border-slate-100 p-2 rounded-xl bg-slate-50/50 text-xs">
+                        <div class="space-y-1.5 max-h-44 overflow-y-auto hms-subcard p-2 text-xs">
                             @forelse($availableTests ?? [] as $test)
-                                <label class="flex items-center justify-between p-1.5 hover:bg-white rounded-lg cursor-pointer transition">
+                                <label class="flex items-center justify-between p-1.5 hover:bg-white dark:hover:bg-[#111B2E] rounded-lg cursor-pointer transition">
                                     <div class="flex items-center gap-2">
                                         <input type="checkbox" name="lab_test_ids[]" value="{{ $test->id }}" class="rounded text-purple-600 focus:ring-purple-500">
-                                        <span class="font-medium text-slate-800 text-[11px]">{{ $test->name }}</span>
+                                        <span class="font-medium text-slate-800 dark:text-slate-200 text-[11px]">{{ $test->name }}</span>
                                     </div>
-                                    <span class="text-slate-400 font-mono text-[10px]">KSh {{ number_format($test->price, 0) }}</span>
+                                    <span class="text-slate-500 dark:text-slate-400 font-mono text-[10px]">KES {{ number_format($test->price, 0) }}</span>
                                 </label>
                             @empty
-                                <p class="text-slate-400 italic text-center py-2 text-xs">No lab tests available in catalog.</p>
+                                <p class="text-slate-500 italic text-center py-2 text-xs">No lab tests available in catalog.</p>
                             @endforelse
                         </div>
 
-                        <button type="submit" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 rounded-xl text-xs transition shadow-sm">
-                            Send Order to Laboratory Queue 🧪
+                        <button type="submit" class="hms-btn-primary w-full">
+                            Send Order to Laboratory Queue
                         </button>
                     </form>
 
@@ -196,14 +194,12 @@
                 </div>
 
                 <!-- 2. PHARMACY PRESCRIPTION CARD -->
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-emerald-100 space-y-3">
+                <div class="hms-card p-5 space-y-3">
                     <div class="flex justify-between items-center">
-                        <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
-                            <span>💊</span> Prescribe Medication
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-[#009688] dark:text-[#26C6DA]">
+                            Prescribe Medication
                         </h3>
-                        <span class="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-                            Auto-Routes
-                        </span>
+                        <span class="hms-badge-teal text-[10px]">Auto-Routes</span>
                     </div>
 
                     <!-- Prescription Form -->
@@ -270,27 +266,27 @@
                 </div>
 
                 <!-- 3. LONGITUDINAL MEDICAL HISTORY -->
-                <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-3">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 border-b border-slate-100 pb-2">
-                        📜 Past Encounters Record
+                <div class="hms-card p-5 space-y-3">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-[#24324B] pb-2">
+                        Past Encounters Record
                     </h3>
 
                     <div class="space-y-2.5 max-h-[300px] overflow-y-auto text-xs">
                         @forelse($pastEncounters as $past)
-                            <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
+                            <div class="p-3 hms-subcard space-y-1">
                                 <div class="flex justify-between items-center">
-                                    <span class="font-bold text-teal-700 font-mono text-[11px]">{{ $past->encounter_number }} ({{ $past->type }})</span>
-                                    <span class="text-slate-400 text-[10px]">{{ $past->created_at->format('d M Y') }}</span>
+                                    <span class="font-bold text-[#009688] dark:text-[#26C6DA] font-mono text-[11px]">{{ $past->encounter_number }} ({{ $past->type }})</span>
+                                    <span class="text-slate-500 text-[10px]">{{ $past->created_at->format('d M Y') }}</span>
                                 </div>
-                                <div class="text-slate-900 font-semibold text-[11px]">
+                                <div class="text-slate-900 dark:text-white font-semibold text-[11px]">
                                     {{ $past->consultation?->diagnosis ?? 'No diagnosis documented' }}
                                 </div>
-                                <p class="text-[10px] text-slate-500 line-clamp-2">
+                                <p class="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-2">
                                     {{ $past->consultation?->history_presenting_illness ?? $past->consultation?->treatment_plan ?? 'No notes recorded.' }}
                                 </p>
                             </div>
                         @empty
-                            <div class="p-4 text-center text-slate-400 text-xs italic">
+                            <div class="p-4 text-center text-slate-500 text-xs italic">
                                 No previous medical history recorded.
                             </div>
                         @endforelse

@@ -85,6 +85,38 @@ class DoctorController extends Controller
             'status' => $validated['next_action'],
         ]);
 
+        if ($validated['next_action'] === 'admitted' && class_exists(\App\Models\Admission::class)) {
+            $cols = \Illuminate\Support\Facades\Schema::getColumnListing('admissions');
+            $attrs = [
+                'patient_id' => $encounter->patient_id,
+                'status' => 'pending',
+            ];
+            if (in_array('encounter_id', $cols, true)) {
+                $attrs['encounter_id'] = $encounter->id;
+            }
+            if (in_array('admission_date', $cols, true)) {
+                $attrs['admission_date'] = now();
+            }
+            if (in_array('admission_number', $cols, true)) {
+                $attrs['admission_number'] = 'ADM-' . now()->format('Ymd') . '-' . $encounter->id;
+            }
+
+            $existing = in_array('encounter_id', $cols, true)
+                ? \App\Models\Admission::where('encounter_id', $encounter->id)->first()
+                : \App\Models\Admission::where('patient_id', $encounter->patient_id)
+                    ->whereIn('status', ['pending', 'admitted'])
+                    ->latest('id')
+                    ->first();
+
+            if ($existing) {
+                if ($existing->status === 'pending') {
+                    $existing->update($attrs);
+                }
+            } else {
+                \App\Models\Admission::create($attrs);
+            }
+        }
+
         $actionLabels = [
             'waiting_lab' => 'queued for Laboratory Tests',
             'waiting_pharmacy' => 'queued for Pharmacy Dispensing',

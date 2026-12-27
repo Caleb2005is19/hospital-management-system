@@ -2,219 +2,200 @@
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
-                <h2 class="font-black text-2xl text-slate-900 tracking-tight flex items-center gap-2">
-                    <span class="p-2 bg-indigo-100 text-indigo-700 rounded-xl text-lg">🛡️</span>
-                    Revenue Protection & Anti-Fraud Control Center
-                </h2>
-                <p class="text-xs text-slate-500 mt-0.5">Automated clinical-to-financial cross checks, two-man approvals & audit trails</p>
+                <h1 class="hms-page-title">Revenue Protection &amp; Anti-Fraud Control</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Clinical-to-billing reconciliation, two-man rule approvals, and charge reversal audit logs
+                </p>
             </div>
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                    <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
-                    Integrity Monitor Active
-                </span>
-            </div>
+            <span class="hms-badge-blue">
+                <x-icon name="shield-check" class="w-3.5 h-3.5" />
+                Integrity Monitor Active
+            </span>
         </div>
     </x-slot>
 
-    <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-
+    <div class="space-y-6">
         @if(session('message'))
-            <div class="bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm text-xs font-semibold text-emerald-800">
-                ✓ {{ session('message') }}
+            <div role="status" class="hms-alert-success">
+                <x-icon name="check-circle" class="w-4 h-4 shrink-0" />
+                <span>{{ session('message') }}</span>
             </div>
         @endif
 
         @if($errors->any())
-            <div class="bg-rose-50 border-l-4 border-rose-500 p-4 rounded-r-xl shadow-sm text-xs font-semibold text-rose-800">
-                ⚠️ {{ $errors->first() }}
+            <div role="alert" class="hms-alert-error">
+                <x-icon name="alert-triangle" class="w-4 h-4 shrink-0" />
+                <span>{{ $errors->first() }}</span>
             </div>
         @endif
 
-        <!-- AUTOMATED LEAKAGE CROSS-CHECK RECONCILIATION CARDS -->
-        <div>
-            <h3 class="text-xs font-black uppercase tracking-wider text-slate-400 mb-3">Service-to-Billing Cross Checks (Golden Rule #12 & #13)</h3>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                
-                <!-- Lab Cross Check -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                    <div class="flex justify-between items-start">
+        <section>
+            <h2 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Automated Service-to-Billing Cross Checks</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="hms-card p-5 space-y-3">
+                    <div class="flex justify-between items-start gap-2">
                         <div>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Laboratory Diagnostics</span>
-                            <h4 class="text-xl font-black text-slate-900 mt-0.5">
-                                {{ $auditMetrics['lab']['completed'] }} Tests / {{ $auditMetrics['lab']['billed'] }} Billed
-                            </h4>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Laboratory Diagnostics</span>
+                            <p class="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+                                {{ $auditMetrics['lab']['completed'] }} / {{ $auditMetrics['lab']['billed'] }} Billed
+                            </p>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase {{ $auditMetrics['lab']['unmatched'] === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
-                            {{ $auditMetrics['lab']['status'] }}
+                        <span class="{{ $auditMetrics['lab']['unmatched'] === 0 ? 'hms-badge-success' : 'hms-badge-danger' }} uppercase text-[10px]">
+                            {{ str_replace('_', ' ', $auditMetrics['lab']['status']) }}
                         </span>
                     </div>
-                    <div class="text-[11px] font-mono text-slate-500 pt-2 border-t flex justify-between">
-                        <span>Unmatched Leakage:</span>
-                        <strong class="{{ $auditMetrics['lab']['unmatched'] > 0 ? 'text-rose-600 font-black' : 'text-emerald-700' }}">
-                            {{ $auditMetrics['lab']['unmatched'] }} Unbilled Tests
+                    <div class="pt-3 border-t border-slate-100 dark:border-[#1C2A42] flex justify-between text-xs">
+                        <span class="text-slate-500">Unmatched Tests</span>
+                        <strong class="tabular-nums {{ $auditMetrics['lab']['unmatched'] > 0 ? 'text-[#D32F2F] dark:text-red-400' : 'text-[#2E7D32] dark:text-emerald-400' }}">
+                            {{ $auditMetrics['lab']['unmatched'] }}
                         </strong>
                     </div>
                 </div>
 
-                <!-- Pharmacy Cross Check -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                    <div class="flex justify-between items-start">
+                <div class="hms-card p-5 space-y-3">
+                    <div class="flex justify-between items-start gap-2">
                         <div>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Pharmacy Dispensary</span>
-                            <h4 class="text-xl font-black text-slate-900 mt-0.5">
-                                {{ $auditMetrics['pharmacy']['dispensed_units'] }} Units / {{ $auditMetrics['pharmacy']['billed_units'] }} Billed
-                            </h4>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Pharmacy Dispensary</span>
+                            <p class="text-xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
+                                {{ $auditMetrics['pharmacy']['dispensed_units'] }} / {{ $auditMetrics['pharmacy']['billed_units'] }} Units
+                            </p>
                         </div>
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase {{ $auditMetrics['pharmacy']['unmatched_units'] === 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
-                            {{ $auditMetrics['pharmacy']['status'] }}
+                        <span class="{{ $auditMetrics['pharmacy']['unmatched_units'] === 0 ? 'hms-badge-success' : 'hms-badge-danger' }} uppercase text-[10px]">
+                            {{ str_replace('_', ' ', $auditMetrics['pharmacy']['status']) }}
                         </span>
                     </div>
-                    <div class="text-[11px] font-mono text-slate-500 pt-2 border-t flex justify-between">
-                        <span>Bin Card Leakage:</span>
-                        <strong class="{{ $auditMetrics['pharmacy']['unmatched_units'] > 0 ? 'text-rose-600 font-black' : 'text-emerald-700' }}">
-                            {{ $auditMetrics['pharmacy']['unmatched_units'] }} Units
+                    <div class="pt-3 border-t border-slate-100 dark:border-[#1C2A42] flex justify-between text-xs">
+                        <span class="text-slate-500">Unbilled Units</span>
+                        <strong class="tabular-nums {{ $auditMetrics['pharmacy']['unmatched_units'] > 0 ? 'text-[#D32F2F] dark:text-red-400' : 'text-[#2E7D32] dark:text-emerald-400' }}">
+                            {{ $auditMetrics['pharmacy']['unmatched_units'] }}
                         </strong>
                     </div>
                 </div>
 
-                <!-- Cashier Drawer Variances -->
-                <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-                    <div class="flex justify-between items-start">
+                <div class="hms-card p-5 space-y-3">
+                    <div class="flex justify-between items-start gap-2">
                         <div>
-                            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Cumulative Shift Shortages</span>
-                            <h4 class="text-xl font-black text-rose-600 mt-0.5">
-                                KSh {{ number_format($auditMetrics['cash_shortages'], 2) }}
-                            </h4>
+                            <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Shift Cash Shortages</span>
+                            <p class="text-xl font-bold text-[#D32F2F] dark:text-red-400 mt-1 tabular-nums">
+                                KES {{ number_format($auditMetrics['cash_shortages'], 2) }}
+                            </p>
                         </div>
-                        <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">⚠️</span>
+                        <span class="w-9 h-9 rounded-xl bg-[#FFEBEE] dark:bg-red-950/50 text-[#D32F2F] dark:text-red-400 flex items-center justify-center">
+                            <x-icon name="alert-triangle" class="w-4 h-4" />
+                        </span>
                     </div>
-                    <div class="text-[11px] font-mono text-slate-500 pt-2 border-t flex justify-between">
-                        <span>Pending Approvals:</span>
-                        <strong class="text-indigo-600 font-black">{{ $auditMetrics['pending_adjustments'] }} Requests</strong>
+                    <div class="pt-3 border-t border-slate-100 dark:border-[#1C2A42] flex justify-between text-xs">
+                        <span class="text-slate-500">Pending Approvals</span>
+                        <strong class="tabular-nums text-[#1976D2] dark:text-[#64B5F6]">{{ $auditMetrics['pending_adjustments'] }} Requests</strong>
                     </div>
                 </div>
-
             </div>
-        </div>
+        </section>
 
-        <!-- TWO-MAN RULE APPROVAL REGISTER -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="p-5 border-b border-slate-100">
-                <h3 class="font-bold text-base text-slate-900">Two-Man Rule Adjustment Authorization (Discounts / Write-Offs)</h3>
-                <p class="text-xs text-slate-400">Financial adjustments require separate managerial approval before impacting receivables</p>
+        <section class="hms-card overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-[#24324B]">
+                <h2 class="hms-section-title text-base">Two-Man Rule Adjustment Approvals</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Discounts and write-offs require separate managerial sign-off</p>
             </div>
-
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-100 text-xs">
-                    <thead class="bg-slate-50 font-bold uppercase text-slate-500 text-[10px] tracking-wider">
+                <table class="w-full text-left border-collapse">
+                    <thead>
                         <tr>
-                            <th class="py-3 px-4 text-left">Adj Ref / Type</th>
-                            <th class="py-3 px-4 text-left">Invoice / Patient</th>
-                            <th class="py-3 px-4 text-left">Amount (KSh)</th>
-                            <th class="py-3 px-4 text-left">Requester & Reason</th>
-                            <th class="py-3 px-4 text-left">Status</th>
-                            <th class="py-3 px-4 text-center">Manager Action</th>
+                            <th scope="col" class="hms-th">Ref / Type</th>
+                            <th scope="col" class="hms-th">Patient / Invoice</th>
+                            <th scope="col" class="hms-th">Amount</th>
+                            <th scope="col" class="hms-th">Requester &amp; Reason</th>
+                            <th scope="col" class="hms-th">Status</th>
+                            <th scope="col" class="hms-th text-right">Action</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-slate-100 dark:divide-[#1C2A42]">
                         @forelse($recentAdjustments as $adj)
-                            <tr class="hover:bg-slate-50/60">
-                                <td class="py-3 px-4">
-                                    <span class="font-mono font-bold text-blue-600 block">{{ $adj->adjustment_number }}</span>
-                                    <span class="text-[10px] uppercase font-bold text-slate-400">{{ $adj->type }}</span>
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-[#17233B]/70">
+                                <td class="hms-td">
+                                    <span class="font-mono font-semibold text-[#1976D2] dark:text-[#64B5F6] text-xs block">{{ $adj->adjustment_number }}</span>
+                                    <span class="text-[11px] uppercase font-semibold text-slate-500">{{ $adj->type }}</span>
                                 </td>
-                                <td class="py-3 px-4">
-                                    <strong class="text-slate-900 block font-bold">{{ $adj->invoice->encounter->patient->name ?? 'Patient' }}</strong>
-                                    <span class="text-[10px] text-slate-400 font-mono">{{ $adj->invoice->invoice_number }}</span>
+                                <td class="hms-td">
+                                    <span class="font-semibold text-slate-900 dark:text-white block">{{ $adj->invoice->encounter->patient->name ?? 'Patient' }}</span>
+                                    <span class="text-xs font-mono text-slate-500">{{ $adj->invoice->invoice_number }}</span>
                                 </td>
-                                <td class="py-3 px-4 font-mono font-bold text-slate-900">
-                                    KSh {{ number_format($adj->amount, 2) }}
+                                <td class="hms-td font-mono font-semibold tabular-nums">KES {{ number_format($adj->amount, 2) }}</td>
+                                <td class="hms-td text-xs">
+                                    <span class="font-semibold block">{{ $adj->requester->name }}</span>
+                                    <span class="text-slate-500 italic">"{{ $adj->reason }}"</span>
                                 </td>
-                                <td class="py-3 px-4">
-                                    <span class="font-bold text-slate-800 block">{{ $adj->requester->name }}</span>
-                                    <p class="text-[11px] text-slate-500 italic max-w-xs truncate">"{{ $adj->reason }}"</p>
-                                </td>
-                                <td class="py-3 px-4">
-                                    <span class="px-2 py-1 rounded-full text-[10px] font-black uppercase
-                                        {{ $adj->approval_status === 'approved' ? 'bg-emerald-100 text-emerald-800' :
-                                          ($adj->approval_status === 'pending' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800') }}">
+                                <td class="hms-td">
+                                    <span class="{{ $adj->approval_status === 'approved' ? 'hms-badge-success' : ($adj->approval_status === 'pending' ? 'hms-badge-warning' : 'hms-badge-danger') }} uppercase text-[10px]">
                                         {{ $adj->approval_status }}
                                     </span>
                                 </td>
-                                <td class="py-3 px-4 text-center">
+                                <td class="hms-td text-right whitespace-nowrap">
                                     @if($adj->approval_status === 'pending')
-                                        <div class="flex items-center justify-center gap-1">
+                                        <div class="inline-flex gap-1.5">
                                             <form method="POST" action="{{ route('revenue.adjustment.action', $adj->id) }}">
                                                 @csrf
                                                 <input type="hidden" name="action" value="approve">
-                                                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-2.5 py-1 rounded-lg">
-                                                    Approve ✓
-                                                </button>
+                                                <button type="submit" class="hms-btn-teal py-1 px-2.5">Approve</button>
                                             </form>
                                             <form method="POST" action="{{ route('revenue.adjustment.action', $adj->id) }}">
                                                 @csrf
                                                 <input type="hidden" name="action" value="reject">
                                                 <input type="hidden" name="rejection_reason" value="Rejected by Finance Authority">
-                                                <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] px-2.5 py-1 rounded-lg">
-                                                    Reject ✗
-                                                </button>
+                                                <button type="submit" class="hms-btn-danger-soft py-1 px-2.5">Reject</button>
                                             </form>
                                         </div>
                                     @else
-                                        <span class="text-[10px] text-slate-400 font-mono">By {{ $adj->approver->name ?? 'System' }}</span>
+                                        <span class="text-xs text-slate-500">By {{ $adj->approver->name ?? 'System' }}</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="py-8 text-center text-slate-400">No adjustment requests on file.</td>
+                                <td colspan="6" class="py-10 text-center text-sm text-slate-500">No adjustment requests on file.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </div>
+        </section>
 
-        <!-- REVERSED CHARGES AUDIT LOG -->
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div class="p-5 border-b border-slate-100">
-                <h3 class="font-bold text-base text-slate-900">Immutable Charge Reversals Register</h3>
-                <p class="text-xs text-slate-400">Preserved records of reversed or cancelled clinical items with mandatory justification</p>
+        <section class="hms-card overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-[#24324B]">
+                <h2 class="hms-section-title text-base">Immutable Charge Reversals Log</h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400">Preserved records of reversed charges with mandatory reason notes</p>
             </div>
-
             <div class="overflow-x-auto">
-                <table class="min-w-full divide-y divide-slate-100 text-xs">
-                    <thead class="bg-slate-50 font-bold uppercase text-slate-500 text-[10px] tracking-wider">
+                <table class="w-full text-left border-collapse">
+                    <thead>
                         <tr>
-                            <th class="py-3 px-4 text-left">Charge Ref</th>
-                            <th class="py-3 px-4 text-left">Patient Details</th>
-                            <th class="py-3 px-4 text-left">Item Description</th>
-                            <th class="py-3 px-4 text-left">Reversed Value</th>
-                            <th class="py-3 px-4 text-left">Reversal Reason & User</th>
+                            <th scope="col" class="hms-th">Charge Ref</th>
+                            <th scope="col" class="hms-th">Patient</th>
+                            <th scope="col" class="hms-th">Description</th>
+                            <th scope="col" class="hms-th">Value</th>
+                            <th scope="col" class="hms-th">Reason &amp; User</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100">
+                    <tbody class="divide-y divide-slate-100 dark:divide-[#1C2A42]">
                         @forelse($recentReversedCharges as $rev)
-                            <tr class="hover:bg-slate-50/60 font-mono">
-                                <td class="py-3 px-4 font-bold text-blue-600">{{ $rev->charge_number }}</td>
-                                <td class="py-3 px-4 font-sans font-bold text-slate-900">{{ $rev->patient->name }}</td>
-                                <td class="py-3 px-4 font-sans text-slate-700">{{ $rev->description }}</td>
-                                <td class="py-3 px-4 text-rose-600 font-bold">KSh {{ number_format($rev->total_price, 2) }}</td>
-                                <td class="py-3 px-4 font-sans">
-                                    <span class="font-bold text-slate-800 block">By {{ $rev->reverser->name ?? 'Staff' }}</span>
-                                    <p class="text-[11px] text-slate-500 italic">"{{ $rev->reversal_reason }}"</p>
+                            <tr class="hover:bg-slate-50/70 dark:hover:bg-[#17233B]/70">
+                                <td class="hms-td font-mono text-xs font-semibold text-[#1976D2] dark:text-[#64B5F6]">{{ $rev->charge_number }}</td>
+                                <td class="hms-td font-semibold text-slate-900 dark:text-white">{{ $rev->patient->name }}</td>
+                                <td class="hms-td">{{ $rev->description }}</td>
+                                <td class="hms-td font-mono font-semibold text-[#D32F2F] dark:text-red-400 tabular-nums">KES {{ number_format($rev->total_price, 2) }}</td>
+                                <td class="hms-td text-xs">
+                                    <span class="font-semibold block">By {{ $rev->reverser->name ?? 'Staff' }}</span>
+                                    <span class="text-slate-500 italic">"{{ $rev->reversal_reason }}"</span>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-8 text-center text-slate-400 font-sans">No charge reversals recorded.</td>
+                                <td colspan="5" class="py-10 text-center text-sm text-slate-500">No charge reversals recorded.</td>
                             </tr>
                         @endforelse
                     </tbody>
                 </table>
             </div>
-        </div>
-
+        </section>
     </div>
 </x-app-layout>

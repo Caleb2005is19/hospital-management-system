@@ -5,20 +5,152 @@
 @layer base {
     html {
         scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
     }
 
     body {
         font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+        @apply bg-[#F5F8FC] text-slate-900 dark:bg-[#0B1220] dark:text-slate-100 transition-colors duration-150;
     }
 
     :focus-visible {
-        @apply outline-none ring-2 ring-blue-500 ring-offset-2 ring-offset-white dark:ring-offset-slate-950;
+        @apply outline-none ring-2 ring-[#1976D2] ring-offset-2 ring-offset-white dark:ring-[#26C6DA] dark:ring-offset-[#0B1220];
+    }
+}
+
+@layer components {
+    /* Surfaces */
+    .hms-card {
+        @apply bg-white dark:bg-[#111B2E] border border-slate-200/90 dark:border-[#24324B] rounded-2xl shadow-card;
+    }
+
+    .hms-card-interactive {
+        @apply hms-card transition duration-150 hover:shadow-card-hover hover:border-medical-200 dark:hover:border-medical-700/70;
+    }
+
+    .hms-subcard {
+        @apply bg-slate-50/90 dark:bg-[#17233B] border border-slate-200/80 dark:border-[#24324B] rounded-xl;
+    }
+
+    /* Typography helpers */
+    .hms-page-title {
+        @apply text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight;
+    }
+
+    .hms-section-title {
+        @apply text-sm font-bold text-slate-900 dark:text-white tracking-tight;
+    }
+
+    .hms-label {
+        @apply block text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300 mb-1.5;
+    }
+
+    /* Buttons */
+    .hms-btn {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap;
+    }
+
+    .hms-btn-primary {
+        @apply hms-btn bg-[#1976D2] hover:bg-[#1565C0] active:bg-[#12519B] text-white shadow-sm;
+    }
+
+    .hms-btn-teal {
+        @apply hms-btn bg-[#009688] hover:bg-[#007E72] active:bg-[#00695F] text-white shadow-sm;
+    }
+
+    .hms-btn-secondary {
+        @apply hms-btn bg-white dark:bg-[#17233B] hover:bg-slate-50 dark:hover:bg-[#1E2E4A] text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#2D3E5E];
+    }
+
+    .hms-btn-danger {
+        @apply hms-btn bg-[#D32F2F] hover:bg-[#B71C1C] text-white shadow-sm;
+    }
+
+    .hms-btn-danger-soft {
+        @apply hms-btn bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/70 text-[#C62828] dark:text-red-300 border border-red-200 dark:border-red-900/70;
+    }
+
+    /* Form Controls */
+    .hms-input {
+        @apply w-full rounded-xl border border-slate-300 dark:border-[#2D3E5E] bg-white dark:bg-[#0E1626] px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:border-[#1976D2] focus:ring-2 focus:ring-[#1976D2]/20 dark:focus:border-[#26C6DA] dark:focus:ring-[#26C6DA]/20 transition;
+    }
+
+    .hms-select {
+        @apply hms-input cursor-pointer;
+    }
+
+    /* Tables */
+    .hms-th {
+        @apply py-3 px-4 text-left text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50/90 dark:bg-[#152036] border-b border-slate-200 dark:border-[#24324B] whitespace-nowrap;
+    }
+
+    .hms-td {
+        @apply py-3.5 px-4 text-sm text-slate-700 dark:text-slate-200 border-b border-slate-100 dark:border-[#1C2A42];
+    }
+
+    /* Status Badges */
+    .hms-badge {
+        @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border whitespace-nowrap;
+    }
+
+    .hms-badge-blue {
+        @apply hms-badge bg-[#E3F2FD] text-[#1565C0] border-[#BBDEFB] dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800/70;
+    }
+
+    .hms-badge-teal {
+        @apply hms-badge bg-[#E0F2F1] text-[#00695C] border-[#B2DFDB] dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800/70;
+    }
+
+    .hms-badge-cyan {
+        @apply hms-badge bg-cyan-50 text-cyan-800 border-cyan-200 dark:bg-cyan-950/50 dark:text-cyan-300 dark:border-cyan-800/70;
+    }
+
+    .hms-badge-success {
+        @apply hms-badge bg-[#E8F5E9] text-[#2E7D32] border-[#C8E6C9] dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800/70;
+    }
+
+    .hms-badge-warning {
+        @apply hms-badge bg-[#FFF8E1] text-[#B26A00] border-[#FFE082] dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800/70;
+    }
+
+    .hms-badge-danger {
+        @apply hms-badge bg-[#FFEBEE] text-[#C62828] border-[#FFCDD2] dark:bg-red-950/50 dark:text-red-300 dark:border-red-800/70;
+    }
+
+    .hms-badge-neutral {
+        @apply hms-badge bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800/70 dark:text-slate-300 dark:border-slate-700;
+    }
+
+    /* Alerts */
+    .hms-alert-success {
+        @apply flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#E8F5E9] dark:bg-emerald-950/40 border border-[#C8E6C9] dark:border-emerald-800/70 text-[#1B5E20] dark:text-emerald-200 text-sm font-medium;
+    }
+
+    .hms-alert-error {
+        @apply flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#FFEBEE] dark:bg-red-950/40 border border-[#FFCDD2] dark:border-red-800/70 text-[#B71C1C] dark:text-red-200 text-sm font-medium;
+    }
+
+    .hms-alert-warning {
+        @apply flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#FFF8E1] dark:bg-amber-950/40 border border-[#FFE082] dark:border-amber-800/70 text-[#8D5300] dark:text-amber-200 text-sm font-medium;
     }
 }
 
 @layer utilities {
     [x-cloak] {
         display: none !important;
+    }
+
+    /* Refined subtle scrollbars */
+    .hms-scroll::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+    }
+    .hms-scroll::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    .hms-scroll::-webkit-scrollbar-thumb {
+        @apply bg-slate-300 dark:bg-slate-700 rounded-full;
     }
 }
 

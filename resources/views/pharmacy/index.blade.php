@@ -2,76 +2,65 @@
     <x-slot name="header">
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
             <div>
-                <h2 class="font-black text-2xl text-slate-900 tracking-tight flex items-center gap-2">
-                    <span class="p-2 bg-emerald-100 text-emerald-700 rounded-xl text-lg">💊</span>
-                    Pharmacy Dispensary, POS & Stock Audit
-                </h2>
-                <p class="text-xs text-slate-500 mt-0.5">Clinical order fulfillment, retail POS, live inventory & immutable Bin Card logs</p>
+                <h1 class="hms-page-title">Pharmacy Dispensary, POS &amp; Stock Audit</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Clinical prescription fulfillment, walk-in OTC sales, live stock, and Bin Card audit logs</p>
             </div>
-            <div class="flex items-center gap-2">
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    Audit Engine Active
-                </span>
-            </div>
+            <span class="hms-badge-success">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#2E7D32] dark:bg-emerald-400" aria-hidden="true"></span>
+                Audit Engine Active
+            </span>
         </div>
     </x-slot>
 
-    <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+    <div class="space-y-6">
 
         <!-- Flash Messages -->
         @if(session('message'))
-            <div class="bg-emerald-50 border-l-4 border-emerald-500 p-4 rounded-r-xl shadow-sm text-xs font-semibold text-emerald-800">
-                ✓ {{ session('message') }}
+            <div role="status" class="hms-alert-success">
+                <x-icon name="check-circle" class="w-4 h-4 shrink-0" />
+                <span>{{ session('message') }}</span>
             </div>
         @endif
 
         @if(session('error') || $errors->any())
-            <div class="bg-red-50 border-l-4 border-red-500 p-4 rounded-r-xl shadow-sm text-xs text-red-700 font-semibold">
-                ⚠️ {{ session('error') ?? $errors->first() }}
+            <div role="alert" class="hms-alert-error">
+                <x-icon name="alert-triangle" class="w-4 h-4 shrink-0" />
+                <span>{{ session('error') ?? $errors->first() }}</span>
             </div>
         @endif
 
         <!-- TOP METRICS SUMMARY -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+            <div class="hms-card p-4 flex items-center justify-between">
                 <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Rx In Queue</span>
-                    <h4 class="text-2xl font-black text-amber-600 mt-1">
-                        {{ $prescriptions->where('status', 'pending')->count() }}
-                    </h4>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Rx In Queue</span>
+                    <p class="text-2xl font-bold text-[#B26A00] dark:text-amber-400 mt-1 tabular-nums">{{ $prescriptions->where('status', 'pending')->count() }}</p>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-base">⏳</div>
+                <span class="w-10 h-10 rounded-xl bg-[#FFF8E1] dark:bg-amber-950/50 text-[#B26A00] dark:text-amber-400 flex items-center justify-center"><x-icon name="clock" class="w-5 h-5" /></span>
             </div>
 
-            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+            <div class="hms-card p-4 flex items-center justify-between">
                 <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Dispensed</span>
-                    <h4 class="text-2xl font-black text-emerald-600 mt-1">
-                        {{ $prescriptions->where('status', 'dispensed')->count() }}
-                    </h4>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Dispensed</span>
+                    <p class="text-2xl font-bold text-[#2E7D32] dark:text-emerald-400 mt-1 tabular-nums">{{ $prescriptions->where('status', 'dispensed')->count() }}</p>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-base">✅</div>
+                <span class="w-10 h-10 rounded-xl bg-[#E8F5E9] dark:bg-emerald-950/50 text-[#2E7D32] dark:text-emerald-400 flex items-center justify-center"><x-icon name="check-circle" class="w-5 h-5" /></span>
             </div>
 
-            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+            <div class="hms-card p-4 flex items-center justify-between">
                 <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Low Stock Alert</span>
-                    <h4 class="text-2xl font-black text-rose-600 mt-1">
-                        {{ $lowStockCount }}
-                    </h4>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Low Stock Alert</span>
+                    <p class="text-2xl font-bold text-[#D32F2F] dark:text-red-400 mt-1 tabular-nums">{{ $lowStockCount }}</p>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-base">⚠️</div>
+                <span class="w-10 h-10 rounded-xl bg-[#FFEBEE] dark:bg-red-950/50 text-[#D32F2F] dark:text-red-400 flex items-center justify-center"><x-icon name="alert-triangle" class="w-5 h-5" /></span>
             </div>
 
-            <div class="bg-white p-4 rounded-2xl border border-slate-100 shadow-sm flex items-center justify-between">
+            <div class="hms-card p-4 flex items-center justify-between">
                 <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Formulary Items</span>
-                    <h4 class="text-2xl font-black text-slate-900 mt-1">
-                        {{ $inventory->count() }}
-                    </h4>
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500">Formulary Items</span>
+                    <p class="text-2xl font-bold text-slate-900 dark:text-white mt-1 tabular-nums">{{ $inventory->count() }}</p>
                 </div>
-                <div class="w-10 h-10 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold text-base">📦</div>
+                <span class="w-10 h-10 rounded-xl bg-[#E3F2FD] dark:bg-blue-950/50 text-[#1976D2] dark:text-[#64B5F6] flex items-center justify-center"><x-icon name="package" class="w-5 h-5" /></span>
             </div>
         </div>
 
@@ -137,55 +126,54 @@
                 @endif
 
                 <!-- 2. Active Prescriptions Table -->
-                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-                    <div class="p-5 border-b border-slate-100 flex justify-between items-center">
+                <div class="hms-card overflow-hidden">
+                    <div class="p-5 border-b border-slate-200 dark:border-[#24324B] flex justify-between items-center">
                         <div>
-                            <h3 class="font-bold text-base text-slate-900">Active Prescriptions Worklist</h3>
-                            <p class="text-xs text-slate-400">Dispense medicines, decrement live stock & write audit logs</p>
+                            <h3 class="hms-section-title text-base">Active Prescriptions Worklist</h3>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Dispense medicines, decrement live stock &amp; write audit logs</p>
                         </div>
                     </div>
 
                     <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-slate-100 text-sm">
-                            <thead class="bg-slate-50 font-bold uppercase text-slate-500 text-[10px] tracking-wider">
+                        <table class="min-w-full divide-y divide-slate-100 dark:divide-[#1C2A42] text-sm">
+                            <thead>
                                 <tr>
-                                    <th class="py-3 px-4 text-left">Patient Details</th>
-                                    <th class="py-3 px-4 text-left">Medication & Regimen</th>
-                                    <th class="py-3 px-4 text-left">Stock Check</th>
-                                    <th class="py-3 px-4 text-center">Action</th>
+                                    <th class="hms-th">Patient Details</th>
+                                    <th class="hms-th">Medication &amp; Regimen</th>
+                                    <th class="hms-th">Stock Check</th>
+                                    <th class="hms-th text-center">Action</th>
                                 </tr>
                             </thead>
-                            <tbody class="divide-y divide-slate-100">
+                            <tbody class="divide-y divide-slate-100 dark:divide-[#1C2A42]">
                                 @forelse($prescriptions as $presc)
-                                    <tr class="hover:bg-slate-50/60 transition-colors {{ $presc->status === 'dispensed' ? 'bg-slate-50/30' : '' }}">
+                                    <tr class="hover:bg-slate-50/70 dark:hover:bg-[#17233B]/70 transition">
                                         <td class="py-3.5 px-4 align-top">
-                                            <div class="font-black text-slate-900 text-sm">{{ $presc->encounter->patient->name }}</div>
-                                            <span class="text-xs text-blue-600 font-mono font-bold">{{ $presc->encounter->encounter_number }}</span>
-                                            
-                                            <div class="mt-1">
-                                                <a href="{{ route('pharmacy.print', $presc->encounter_id) }}" target="_blank" 
-                                                   class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2 py-0.5 rounded border border-emerald-200 transition">
-                                                    <span>🖨️</span> Print Label
+                                            <div class="font-bold text-slate-900 dark:text-white text-sm">{{ $presc->encounter->patient->name }}</div>
+                                            <span class="text-xs text-[#1976D2] dark:text-[#64B5F6] font-mono font-bold">{{ $presc->encounter->encounter_number }}</span>
+
+                                            <div class="mt-1.5">
+                                                <a href="{{ route('pharmacy.print', $presc->encounter_id) }}" target="_blank" rel="noopener"
+                                                   class="hms-badge-teal hover:underline">
+                                                    <x-icon name="printer" class="w-3 h-3" /> Print Label
                                                 </a>
                                             </div>
                                         </td>
 
                                         <td class="py-3.5 px-4 align-top">
-                                            <span class="font-bold text-slate-900 block text-sm">{{ $presc->drug->item_name }}</span>
-                                            <div class="inline-block bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs font-semibold mt-1">
-                                                {{ $presc->dosage }} • {{ $presc->frequency }} • {{ $presc->duration }}
+                                            <span class="font-bold text-slate-900 dark:text-white block text-sm">{{ $presc->drug->item_name }}</span>
+                                            <div class="inline-block hms-subcard px-2 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300 mt-1">
+                                                {{ $presc->dosage }} &bull; {{ $presc->frequency }} &bull; {{ $presc->duration }}
                                             </div>
-                                            <span class="text-[11px] text-slate-400 block mt-0.5">
-                                                Qty: <strong class="text-slate-800 font-mono">{{ $presc->quantity_prescribed }} units</strong>
+                                            <span class="text-[11px] text-slate-500 block mt-0.5">
+                                                Qty: <strong class="text-slate-800 dark:text-slate-200 font-mono">{{ $presc->quantity_prescribed }} units</strong>
                                             </span>
                                         </td>
 
                                         <td class="py-3.5 px-4 align-top text-xs font-mono">
-                                            <span class="px-2 py-1 rounded text-[10px] font-bold
-                                                {{ $presc->drug->stock_quantity >= $presc->quantity_prescribed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
+                                            <span class="{{ $presc->drug->stock_quantity >= $presc->quantity_prescribed ? 'hms-badge-success' : 'hms-badge-danger' }}">
                                                 {{ $presc->drug->stock_quantity }} in stock
                                             </span>
-                                            <span class="text-[10px] text-slate-400 block mt-1 font-sans">
+                                            <span class="text-[11px] text-slate-500 block mt-1 font-sans tabular-nums">
                                                 KES {{ number_format($presc->drug->unit_price * $presc->quantity_prescribed, 2) }}
                                             </span>
                                         </td>
@@ -194,20 +182,20 @@
                                             @if($presc->status !== 'dispensed')
                                                 <form method="POST" action="{{ route('pharmacy.dispense', $presc->id) }}">
                                                     @csrf
-                                                    <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition shadow-sm hover:shadow">
-                                                        Dispense 💊
+                                                    <button type="submit" class="hms-btn-teal">
+                                                        Dispense
                                                     </button>
                                                 </form>
                                             @else
-                                                <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-100 text-emerald-800 uppercase border border-emerald-200">
-                                                    ✓ Dispensed
+                                                <span class="hms-badge-success uppercase text-[10px]">
+                                                    <x-icon name="check" class="w-3 h-3" /> Dispensed
                                                 </span>
                                             @endif
                                         </td>
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="py-8 text-center text-slate-400">
+                                        <td colspan="4" class="py-10 text-center text-slate-500 text-sm">
                                             No prescriptions in queue.
                                         </td>
                                     </tr>

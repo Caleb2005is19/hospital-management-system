@@ -62,6 +62,23 @@ class PatientController extends Controller
         // Create initial visit / encounter
         $nextEncounterId = ((int) Encounter::max('id')) + 1;
         $encounterNumber = 'ENC-' . date('Y') . '-' . str_pad($nextEncounterId, 5, '0', STR_PAD_LEFT);
+        $__checkinToken = $request->input('_checkin_token');
+        if ($__checkinToken && ! \Illuminate\Support\Facades\Cache::add("checkin_lock:{$__checkinToken}", 1, now()->addSeconds(30))) {
+            return back()->with('warning', 'Check-in already submitted.');
+        }
+
+        $__patientId = $patient->id ?? $validated['patient_id'] ?? $request->input('patient_id');
+        if ($__patientId) {
+            $__openStatuses = ['waiting_triage', 'in_triage', 'waiting_doctor', 'in_consultation', 'waiting_lab', 'waiting_pharmacy', 'admitted'];
+            $__openEncounter = \App\Models\Encounter::where('patient_id', $__patientId)
+                ->whereIn('status', $__openStatuses)
+                ->latest('id')
+                ->first();
+            if ($__openEncounter) {
+                return back()->withErrors(["encounter" => "Patient already has an active encounter (#{$__openEncounter->id}, status: {$__openEncounter->status})."])->withInput();
+            }
+        }
+
 
         Encounter::create([
             'patient_id' => $patient->id,
@@ -85,7 +102,18 @@ class PatientController extends Controller
         $nextEncounterId = ((int) Encounter::max('id')) + 1;
         $encounterNumber = 'ENC-' . date('Y') . '-' . str_pad($nextEncounterId, 5, '0', STR_PAD_LEFT);
 
-        Encounter::create([
+        
+        $__openStatuses = ['waiting_triage', 'in_triage', 'waiting_doctor', 'in_consultation', 'waiting_lab', 'waiting_pharmacy', 'admitted'];
+        $__openEncounter = Encounter::where('patient_id', $patient->id)
+            ->whereIn('status', $__openStatuses)
+            ->latest('id')
+            ->first();
+        if ($__openEncounter) {
+            return back()->withErrors([
+                'encounter' => "Patient already has an active encounter (#{$__openEncounter->id}, status: {$__openEncounter->status}).",
+            ])->withInput();
+        }
+Encounter::create([
             'patient_id' => $patient->id,
             'encounter_number' => $encounterNumber,
             'type' => $request->encounter_type,

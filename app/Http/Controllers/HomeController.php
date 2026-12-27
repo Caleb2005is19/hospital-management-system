@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Admission;
 use App\Models\Appointment;
 use App\Models\Bed;
 use App\Models\Encounter;
+use App\Models\FinancialAdjustment;
 use App\Models\Inventory;
 use App\Models\LabOrder;
 use App\Models\Patient;
+use App\Models\PatientCharge;
 use App\Models\Payment;
 use App\Models\Prescription;
 use App\Models\User;
@@ -31,17 +34,35 @@ class HomeController extends Controller
 
         // 1. Hospital Administrator Command Center
         if ($usertype === 'admin') {
-            $totalRevenue = Payment::where('status', 'completed')->sum('amount');
+            $totalRevenue = (float) Payment::where('status', 'completed')->sum('amount');
+            $totalBilled = (float) PatientCharge::where('status', '!=', 'reversed')->sum('total_price');
+            $pendingReceivables = max(0, $totalBilled - $totalRevenue);
             $activeClinicians = User::whereIn('usertype', ['doctor', 'nurse', 'lab_tech', 'pharmacist'])->count();
             $registeredPatients = Patient::count();
             $totalVisits = Encounter::count();
+            $appointmentsCount = Appointment::count();
 
             $totalBeds = Bed::count();
             $occupiedBeds = Bed::where('status', 'occupied')->count();
+            $availableBeds = Bed::where('status', 'available')->count();
+            $cleaningBeds = Bed::where('status', 'cleaning')->count();
+            $maintenanceBeds = Bed::where('status', 'maintenance')->count();
             $occupancyRate = $totalBeds > 0 ? round(($occupiedBeds / $totalBeds) * 100) : 0;
+
             $pendingLabCount = LabOrder::where('status', '!=', 'completed')->count();
             $pendingRxCount = Prescription::where('status', 'pending')->count();
             $lowStockCount = Inventory::where('stock_quantity', '<=', 30)->count();
+            $pendingAdjustments = FinancialAdjustment::where('approval_status', 'pending')->count();
+
+            $criticalInpatients = Admission::where('status', 'admitted')
+                ->with(['patient', 'bed.ward', 'latestVital'])
+                ->get()
+                ->filter(function (Admission $adm) {
+                    $v = $adm->latestVital;
+
+                    return $v && in_array($v->earlyWarning()['level'], ['high', 'medium'], true);
+                })
+                ->values();
 
             $stageCounts = [
                 'waiting_triage' => Encounter::where('status', 'waiting_triage')->count(),
@@ -54,22 +75,30 @@ class HomeController extends Controller
 
             $encounters = Encounter::with(['patient'])
                 ->latest('updated_at')
-                ->take(15)
+                ->take(10)
                 ->get();
 
             return view('admin.home', compact(
                 'totalRevenue',
+                'totalBilled',
+                'pendingReceivables',
                 'activeClinicians',
                 'registeredPatients',
                 'totalVisits',
+                'appointmentsCount',
                 'encounters',
                 'stageCounts',
                 'totalBeds',
                 'occupiedBeds',
+                'availableBeds',
+                'cleaningBeds',
+                'maintenanceBeds',
                 'occupancyRate',
                 'pendingLabCount',
                 'pendingRxCount',
-                'lowStockCount'
+                'lowStockCount',
+                'pendingAdjustments',
+                'criticalInpatients'
             ));
         }
 

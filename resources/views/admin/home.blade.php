@@ -1,253 +1,348 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-                <h1 class="text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-                    Hospital Operations Command Center
-                </h1>
-                <p class="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-                    Real-time clinical throughput, ward capacity, and revenue performance
+                <h1 class="hms-page-title">Hospital Operations Command Center</h1>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
+                    Live clinical throughput, inpatient capacity, pending tasks, and financial overview
                 </p>
             </div>
-            <div class="flex items-center gap-2.5 self-start sm:self-auto">
-                <a href="{{ route('patients.index') }}"
-                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition">
-                    <span aria-hidden="true">+</span> Register Patient
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ route('wards.index') }}" class="hms-btn-secondary">
+                    <x-icon name="bed-double" class="w-4 h-4" />
+                    Bed Board
                 </a>
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" aria-hidden="true"></span>
-                    System Online
-                </span>
+                <a href="{{ route('patients.index') }}" class="hms-btn-primary">
+                    <x-icon name="user-plus" class="w-4 h-4" />
+                    Register Patient
+                </a>
             </div>
         </div>
     </x-slot>
 
+    @php
+        $totalBedsSafe = max(1, (int) ($totalBeds ?? 0));
+        $occPct = round((($occupiedBeds ?? 0) / $totalBedsSafe) * 100);
+        $availPct = round((($availableBeds ?? 0) / $totalBedsSafe) * 100);
+        $cleanPct = round((($cleaningBeds ?? 0) / $totalBedsSafe) * 100);
+        $maintPct = max(0, 100 - $occPct - $availPct - $cleanPct);
+
+        // SVG donut circumference for r=54
+        $circ = 2 * pi() * 54;
+        $occDash = ($occPct / 100) * $circ;
+        $availDash = ($availPct / 100) * $circ;
+        $cleanDash = ($cleanPct / 100) * $circ;
+        $maintDash = (($totalBeds ?? 0) > 0 && ($maintenanceBeds ?? 0) > 0) ? (($maintenanceBeds / $totalBedsSafe) * $circ) : 0;
+
+        $totalFinance = max(1, (float) ($totalRevenue ?? 0) + (float) ($pendingReceivables ?? 0));
+        $collectedRatio = round(((float) ($totalRevenue ?? 0) / $totalFinance) * 100);
+
+        $stages = [
+            ['label' => 'Waiting Triage', 'count' => $stageCounts['waiting_triage'] ?? 0, 'route' => 'triage.index', 'color' => '#26C6DA'],
+            ['label' => 'Doctor Queue', 'count' => $stageCounts['waiting_doctor'] ?? 0, 'route' => 'doctor.queue', 'color' => '#1976D2'],
+            ['label' => 'Laboratory', 'count' => $stageCounts['waiting_lab'] ?? 0, 'route' => 'lab.index', 'color' => '#7E57C2'],
+            ['label' => 'Pharmacy', 'count' => $stageCounts['waiting_pharmacy'] ?? 0, 'route' => 'pharmacy.index', 'color' => '#009688'],
+            ['label' => 'Billing Desk', 'count' => $stageCounts['waiting_billing'] ?? 0, 'route' => 'billing.index', 'color' => '#ED9C24'],
+            ['label' => 'Discharged', 'count' => $stageCounts['discharged'] ?? 0, 'route' => 'ehr.index', 'color' => '#2E7D32'],
+        ];
+        $pipelineMax = max(1, collect($stages)->max('count'));
+    @endphp
+
     <div class="space-y-6">
 
         @if(session('message'))
-            <div role="status" class="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-200 text-sm font-medium">
-                {{ session('message') }}
+            <div role="status" class="hms-alert-success">
+                <x-icon name="check-circle" class="w-4 h-4 shrink-0" />
+                <span>{{ session('message') }}</span>
             </div>
         @endif
 
-        <!-- Executive KPI Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Collected Revenue</span>
-                    <span class="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center" aria-hidden="true">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    </span>
+        <!-- Emergency / Clinical Escalation Banner (Real EWS Data) -->
+        @if(($criticalInpatients ?? collect())->count() > 0)
+            <div role="alert" class="hms-alert-error flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start sm:items-center gap-3">
+                    <x-icon name="alert-triangle" class="w-5 h-5 shrink-0 mt-0.5 sm:mt-0" />
+                    <div>
+                        <p class="font-bold">Clinical Escalation Alert &mdash; {{ $criticalInpatients->count() }} Inpatient{{ $criticalInpatients->count() === 1 ? '' : 's' }} Requiring Review</p>
+                        <p class="text-xs opacity-90 mt-0.5">
+                            @foreach($criticalInpatients->take(3) as $ci)
+                                {{ $ci->patient->name ?? 'Patient' }} ({{ $ci->bed->bed_number ?? '-' }}, EWS {{ $ci->latestVital?->earlyWarning()['score'] }}){{ !$loop->last ? ' • ' : '' }}
+                            @endforeach
+                        </p>
+                    </div>
                 </div>
-                <p class="text-2xl font-black text-slate-900 dark:text-white mt-2 font-mono">
-                    KES {{ number_format($totalRevenue ?? 0, 2) }}
-                </p>
-                <a href="{{ route('billing.index') }}" class="text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline mt-2 inline-block">
-                    View billing desk &rarr;
+                <a href="{{ route('wards.handover') }}" class="hms-btn-danger shrink-0">
+                    Open Handover Board
+                    <x-icon name="arrow-right" class="w-3.5 h-3.5" />
                 </a>
             </div>
+        @endif
 
-            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+        <!-- 4 Executive KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+            <div class="hms-card p-5 flex flex-col justify-between gap-3">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active Clinicians</span>
-                    <span class="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center" aria-hidden="true">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Collected Revenue</span>
+                    <span class="w-9 h-9 rounded-xl bg-[#E8F5E9] dark:bg-emerald-950/50 text-[#2E7D32] dark:text-emerald-400 flex items-center justify-center">
+                        <x-icon name="wallet" class="w-[18px] h-[18px]" />
                     </span>
                 </div>
-                <p class="text-2xl font-black text-slate-900 dark:text-white mt-2">
-                    {{ $activeClinicians ?? 0 }}
-                </p>
-                <a href="{{ route('employees.index') }}" class="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline mt-2 inline-block">
-                    Manage staff &rarr;
-                </a>
+                <div>
+                    <p class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+                        KES {{ number_format($totalRevenue ?? 0, 2) }}
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 tabular-nums">
+                        Pending: <strong class="text-[#B26A00] dark:text-amber-400">KES {{ number_format($pendingReceivables ?? 0, 2) }}</strong>
+                    </p>
+                </div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="hms-card p-5 flex flex-col justify-between gap-3">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Patients &amp; Visits</span>
-                    <span class="w-8 h-8 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-600 dark:text-teal-400 flex items-center justify-center" aria-hidden="true">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Registered Patients</span>
+                    <span class="w-9 h-9 rounded-xl bg-[#E3F2FD] dark:bg-blue-950/50 text-[#1976D2] dark:text-blue-400 flex items-center justify-center">
+                        <x-icon name="users" class="w-[18px] h-[18px]" />
                     </span>
                 </div>
-                <p class="text-2xl font-black text-slate-900 dark:text-white mt-2">
-                    {{ $registeredPatients ?? 0 }} <span class="text-sm font-semibold text-slate-500">/ {{ $totalVisits ?? 0 }} visits</span>
-                </p>
-                <a href="{{ route('ehr.index') }}" class="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline mt-2 inline-block">
-                    Open EHR archive &rarr;
-                </a>
+                <div>
+                    <p class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+                        {{ number_format($registeredPatients ?? 0) }}
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        {{ number_format($totalVisits ?? 0) }} clinical visits &bull; {{ number_format($appointmentsCount ?? 0) }} appointments
+                    </p>
+                </div>
             </div>
 
-            <div class="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+            <div class="hms-card p-5 flex flex-col justify-between gap-3">
                 <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Bed Occupancy</span>
-                    <span class="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 flex items-center justify-center" aria-hidden="true">
-                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0h6"/></svg>
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Available Beds</span>
+                    <span class="w-9 h-9 rounded-xl bg-[#E0F2F1] dark:bg-teal-950/50 text-[#009688] dark:text-teal-400 flex items-center justify-center">
+                        <x-icon name="bed-double" class="w-[18px] h-[18px]" />
                     </span>
                 </div>
-                <p class="text-2xl font-black text-slate-900 dark:text-white mt-2">
-                    {{ $occupancyRate ?? 0 }}% <span class="text-sm font-semibold text-slate-500">({{ $occupiedBeds ?? 0 }}/{{ $totalBeds ?? 0 }})</span>
-                </p>
-                <a href="{{ route('wards.index') }}" class="text-xs font-semibold text-indigo-700 dark:text-indigo-400 hover:underline mt-2 inline-block">
-                    Manage wards &rarr;
-                </a>
+                <div>
+                    <p class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+                        {{ $availableBeds ?? 0 }} <span class="text-sm font-medium text-slate-500 dark:text-slate-400">/ {{ $totalBeds ?? 0 }} beds</span>
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        {{ $occupancyRate ?? 0 }}% occupancy &bull; {{ $cleaningBeds ?? 0 }} in cleaning
+                    </p>
+                </div>
+            </div>
+
+            <div class="hms-card p-5 flex flex-col justify-between gap-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Active Clinicians</span>
+                    <span class="w-9 h-9 rounded-xl bg-cyan-50 dark:bg-cyan-950/50 text-[#008B9E] dark:text-[#26C6DA] flex items-center justify-center">
+                        <x-icon name="stethoscope" class="w-[18px] h-[18px]" />
+                    </span>
+                </div>
+                <div>
+                    <p class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+                        {{ $activeClinicians ?? 0 }}
+                    </p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                        <a href="{{ route('employees.index') }}" class="text-[#1976D2] dark:text-[#64B5F6] font-semibold hover:underline">Manage staff directory &rarr;</a>
+                    </p>
+                </div>
             </div>
         </div>
 
-        <!-- Visual Patient Flow Pipeline -->
-        <section aria-labelledby="pipeline-heading" class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                    <h2 id="pipeline-heading" class="text-base font-bold text-slate-900 dark:text-white">Live Patient Journey Pipeline</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Active encounters grouped by current hospital station</p>
-                </div>
-                <div class="flex items-center gap-3 text-xs font-semibold">
-                    <span class="px-2.5 py-1 rounded-full bg-purple-50 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
-                        {{ $pendingLabCount ?? 0 }} Lab Orders
-                    </span>
-                    <span class="px-2.5 py-1 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
-                        {{ $pendingRxCount ?? 0 }} Pending Rx
-                    </span>
-                    @if(($lowStockCount ?? 0) > 0)
-                        <span class="px-2.5 py-1 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800">
-                            {{ $lowStockCount }} Low Stock
-                        </span>
-                    @endif
-                </div>
-            </div>
-
-            @php
-                $stages = [
-                    ['label' => 'Triage', 'count' => $stageCounts['waiting_triage'] ?? 0, 'route' => 'triage.index', 'bar' => 'bg-sky-500', 'text' => 'text-sky-700 dark:text-sky-300'],
-                    ['label' => 'Doctor', 'count' => $stageCounts['waiting_doctor'] ?? 0, 'route' => 'doctor.queue', 'bar' => 'bg-blue-600', 'text' => 'text-blue-700 dark:text-blue-300'],
-                    ['label' => 'Lab', 'count' => $stageCounts['waiting_lab'] ?? 0, 'route' => 'lab.index', 'bar' => 'bg-purple-600', 'text' => 'text-purple-700 dark:text-purple-300'],
-                    ['label' => 'Pharmacy', 'count' => $stageCounts['waiting_pharmacy'] ?? 0, 'route' => 'pharmacy.index', 'bar' => 'bg-teal-600', 'text' => 'text-teal-700 dark:text-teal-300'],
-                    ['label' => 'Billing', 'count' => $stageCounts['waiting_billing'] ?? 0, 'route' => 'billing.index', 'bar' => 'bg-amber-500', 'text' => 'text-amber-700 dark:text-amber-300'],
-                    ['label' => 'Discharged', 'count' => $stageCounts['discharged'] ?? 0, 'route' => 'ehr.index', 'bar' => 'bg-emerald-600', 'text' => 'text-emerald-700 dark:text-emerald-300'],
-                ];
-                $pipelineMax = max(1, collect($stages)->max('count'));
-            @endphp
-
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-                @foreach($stages as $st)
-                    <a href="{{ route($st['route']) }}"
-                       class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:border-blue-400 transition flex flex-col justify-between gap-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-slate-600 dark:text-slate-300">{{ $st['label'] }}</span>
-                            <span class="text-lg font-black {{ $st['text'] }}">{{ $st['count'] }}</span>
-                        </div>
-                        <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden" aria-hidden="true">
-                            <div class="h-full rounded-full {{ $st['bar'] }}" style="width: {{ round(($st['count'] / $pipelineMax) * 100) }}%"></div>
-                        </div>
+        <!-- Analytics Row: Patient Flow Chart + Bed Occupancy Donut -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <!-- Patient Flow Pipeline Bar Chart -->
+            <section class="lg:col-span-7 hms-card p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                        <h2 class="hms-section-title text-base">Patient Journey Distribution</h2>
+                        <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Live encounter volume across hospital departments</p>
+                    </div>
+                    <a href="{{ route('ehr.index') }}" class="text-xs font-semibold text-[#1976D2] dark:text-[#64B5F6] hover:underline">
+                        View all records
                     </a>
-                @endforeach
-            </div>
-        </section>
-
-        <!-- Quick Department Jump Grid -->
-        <section aria-labelledby="quick-jump-heading" class="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-            <h2 id="quick-jump-heading" class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3.5">
-                Quick Department Access
-            </h2>
-            <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 text-center">
-                @php
-                    $departments = [
-                        ['label' => 'Reception', 'route' => 'patients.index', 'desc' => 'Intake'],
-                        ['label' => 'Triage', 'route' => 'triage.index', 'desc' => 'Vitals'],
-                        ['label' => 'Doctor', 'route' => 'doctor.queue', 'desc' => 'Consult'],
-                        ['label' => 'Laboratory', 'route' => 'lab.index', 'desc' => 'Results'],
-                        ['label' => 'Pharmacy', 'route' => 'pharmacy.index', 'desc' => 'Stock & Rx'],
-                        ['label' => 'Wards', 'route' => 'wards.index', 'desc' => 'Inpatient'],
-                        ['label' => 'Billing', 'route' => 'billing.index', 'desc' => 'Cashier'],
-                        ['label' => 'Revenue', 'route' => 'revenue.index', 'desc' => 'Anti-Fraud'],
-                    ];
-                @endphp
-                @foreach($departments as $dept)
-                    <a href="{{ route($dept['route']) }}"
-                       class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:border-blue-400 transition group">
-                        <span class="block text-xs font-extrabold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-blue-300">
-                            {{ $dept['label'] }}
-                        </span>
-                        <span class="block text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ $dept['desc'] }}</span>
-                    </a>
-                @endforeach
-            </div>
-        </section>
-
-        <!-- Live Patient Flow Tracker Table -->
-        <section aria-labelledby="tracker-heading" class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                    <h2 id="tracker-heading" class="text-base font-bold text-slate-900 dark:text-white">Live Patient Flow Tracker</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Recent encounters and their active clinical stage</p>
                 </div>
-                <a href="{{ route('ehr.index') }}" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
-                    Browse all records &rarr;
+
+                <div class="space-y-3.5" role="list" aria-label="Encounter volume by department">
+                    @foreach($stages as $st)
+                        <a href="{{ route($st['route']) }}" role="listitem" class="block group">
+                            <div class="flex items-center justify-between text-xs mb-1.5">
+                                <span class="font-semibold text-slate-700 dark:text-slate-200 group-hover:text-[#1976D2] dark:group-hover:text-[#26C6DA] transition">{{ $st['label'] }}</span>
+                                <span class="font-bold text-slate-900 dark:text-white tabular-nums">{{ $st['count'] }}</span>
+                            </div>
+                            <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-[#17233B] overflow-hidden" aria-hidden="true">
+                                <div class="h-full rounded-full transition-all duration-300"
+                                     style="width: {{ max($st['count'] > 0 ? 4 : 0, round(($st['count'] / $pipelineMax) * 100)) }}%; background-color: {{ $st['color'] }};"></div>
+                            </div>
+                        </a>
+                    @endforeach
+                </div>
+
+                <!-- Revenue Collection Mini-Bar -->
+                <div class="pt-4 border-t border-slate-100 dark:border-[#1C2A42] space-y-2">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-600 dark:text-slate-300">Revenue Collection Rate</span>
+                        <span class="font-bold text-[#2E7D32] dark:text-emerald-400 tabular-nums">{{ $collectedRatio }}% collected</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-[#FFF8E1] dark:bg-amber-950/50 overflow-hidden" aria-hidden="true">
+                        <div class="h-full rounded-full bg-[#2E7D32] dark:bg-emerald-500" style="width: {{ $collectedRatio }}%"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Bed Occupancy Donut Chart + Pending Tasks -->
+            <div class="lg:col-span-5 space-y-5">
+                <section class="hms-card p-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h2 class="hms-section-title text-base">Inpatient Bed Capacity</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Real-time status across all wards</p>
+                        </div>
+                        <a href="{{ route('wards.index') }}" class="text-xs font-semibold text-[#1976D2] dark:text-[#64B5F6] hover:underline">Manage</a>
+                    </div>
+
+                    <div class="flex items-center gap-6">
+                        <div class="relative w-32 h-32 shrink-0">
+                            <svg viewBox="0 0 128 128" class="w-32 h-32 -rotate-90" role="img" aria-label="Bed occupancy chart: {{ $occupancyRate ?? 0 }} percent occupied">
+                                <circle cx="64" cy="64" r="54" fill="none" class="stroke-slate-100 dark:stroke-[#17233B]" stroke-width="14" />
+                                @if(($totalBeds ?? 0) > 0)
+                                    <circle cx="64" cy="64" r="54" fill="none" stroke="#1976D2" stroke-width="14"
+                                            stroke-dasharray="{{ $occDash }} {{ $circ }}" stroke-dashoffset="0" stroke-linecap="butt" />
+                                    <circle cx="64" cy="64" r="54" fill="none" stroke="#009688" stroke-width="14"
+                                            stroke-dasharray="{{ $availDash }} {{ $circ }}" stroke-dashoffset="-{{ $occDash }}" stroke-linecap="butt" />
+                                    <circle cx="64" cy="64" r="54" fill="none" stroke="#ED9C24" stroke-width="14"
+                                            stroke-dasharray="{{ $cleanDash }} {{ $circ }}" stroke-dashoffset="-{{ $occDash + $availDash }}" stroke-linecap="butt" />
+                                    @if($maintDash > 0)
+                                        <circle cx="64" cy="64" r="54" fill="none" stroke="#64748B" stroke-width="14"
+                                                stroke-dasharray="{{ $maintDash }} {{ $circ }}" stroke-dashoffset="-{{ $occDash + $availDash + $cleanDash }}" stroke-linecap="butt" />
+                                    @endif
+                                @endif
+                            </svg>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                <span class="text-xl font-bold text-slate-900 dark:text-white tabular-nums">{{ $occupancyRate ?? 0 }}%</span>
+                                <span class="text-[10px] font-medium uppercase tracking-wider text-slate-500">Occupied</span>
+                            </div>
+                        </div>
+
+                        <ul class="flex-1 space-y-2 text-xs">
+                            <li class="flex items-center justify-between">
+                                <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-[#1976D2]"></span>Occupied</span>
+                                <strong class="tabular-nums text-slate-900 dark:text-white">{{ $occupiedBeds ?? 0 }}</strong>
+                            </li>
+                            <li class="flex items-center justify-between">
+                                <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-[#009688]"></span>Clean &amp; Ready</span>
+                                <strong class="tabular-nums text-slate-900 dark:text-white">{{ $availableBeds ?? 0 }}</strong>
+                            </li>
+                            <li class="flex items-center justify-between">
+                                <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-[#ED9C24]"></span>Turnaround</span>
+                                <strong class="tabular-nums text-slate-900 dark:text-white">{{ $cleaningBeds ?? 0 }}</strong>
+                            </li>
+                            <li class="flex items-center justify-between">
+                                <span class="flex items-center gap-2 text-slate-600 dark:text-slate-300"><span class="w-2.5 h-2.5 rounded-full bg-slate-500"></span>Maintenance</span>
+                                <strong class="tabular-nums text-slate-900 dark:text-white">{{ $maintenanceBeds ?? 0 }}</strong>
+                            </li>
+                        </ul>
+                    </div>
+                </section>
+
+                <!-- Pending Operational Tasks -->
+                <section class="hms-card p-5 space-y-3">
+                    <h2 class="hms-section-title text-sm">Pending Tasks &amp; Alerts</h2>
+                    <div class="grid grid-cols-2 gap-2.5 text-xs">
+                        <a href="{{ route('lab.index') }}" class="hms-subcard p-3 hover:border-[#1976D2] transition flex items-center justify-between">
+                            <span class="text-slate-600 dark:text-slate-300 font-medium">Pending Labs</span>
+                            <span class="hms-badge-blue tabular-nums">{{ $pendingLabCount ?? 0 }}</span>
+                        </a>
+                        <a href="{{ route('pharmacy.index') }}" class="hms-subcard p-3 hover:border-[#009688] transition flex items-center justify-between">
+                            <span class="text-slate-600 dark:text-slate-300 font-medium">Pending Rx</span>
+                            <span class="hms-badge-teal tabular-nums">{{ $pendingRxCount ?? 0 }}</span>
+                        </a>
+                        <a href="{{ route('pharmacy.index') }}" class="hms-subcard p-3 hover:border-[#D32F2F] transition flex items-center justify-between">
+                            <span class="text-slate-600 dark:text-slate-300 font-medium">Low Stock</span>
+                            <span class="{{ ($lowStockCount ?? 0) > 0 ? 'hms-badge-danger' : 'hms-badge-success' }} tabular-nums">{{ $lowStockCount ?? 0 }}</span>
+                        </a>
+                        <a href="{{ route('revenue.index') }}" class="hms-subcard p-3 hover:border-[#ED9C24] transition flex items-center justify-between">
+                            <span class="text-slate-600 dark:text-slate-300 font-medium">Approvals</span>
+                            <span class="{{ ($pendingAdjustments ?? 0) > 0 ? 'hms-badge-warning' : 'hms-badge-neutral' }} tabular-nums">{{ $pendingAdjustments ?? 0 }}</span>
+                        </a>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- Recent Patient Activity Table -->
+        <section class="hms-card overflow-hidden">
+            <div class="px-6 py-4 border-b border-slate-200 dark:border-[#24324B] flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                    <h2 class="hms-section-title text-base">Recent Patient Encounters</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Latest visits and current departmental status</p>
+                </div>
+                <a href="{{ route('patients.index') }}" class="text-xs font-semibold text-[#1976D2] dark:text-[#64B5F6] hover:underline">
+                    Open Reception Desk &rarr;
                 </a>
             </div>
 
             <div class="overflow-x-auto">
-                <table class="w-full text-sm text-left">
-                    <thead class="bg-slate-50 dark:bg-slate-800/60 text-xs uppercase font-bold text-slate-500 dark:text-slate-400 tracking-wider border-b border-slate-200 dark:border-slate-800">
+                <table class="w-full text-left border-collapse">
+                    <thead>
                         <tr>
-                            <th scope="col" class="py-3 px-5">Patient</th>
-                            <th scope="col" class="py-3 px-5">Encounter ID</th>
-                            <th scope="col" class="py-3 px-5">Visit Type</th>
-                            <th scope="col" class="py-3 px-5">Current Stage</th>
-                            <th scope="col" class="py-3 px-5 text-right">Next Action</th>
+                            <th scope="col" class="hms-th">Patient</th>
+                            <th scope="col" class="hms-th">Encounter ID</th>
+                            <th scope="col" class="hms-th">Visit Type</th>
+                            <th scope="col" class="hms-th">Current Stage</th>
+                            <th scope="col" class="hms-th text-right">Action</th>
                         </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody class="divide-y divide-slate-100 dark:divide-[#1C2A42]">
                         @forelse($encounters ?? [] as $enc)
                             @php
-                                $stageStyles = [
-                                    'waiting_triage' => 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800',
-                                    'waiting_doctor' => 'bg-blue-50 text-blue-800 border-blue-200 dark:bg-blue-950/50 dark:text-blue-300 dark:border-blue-800',
-                                    'in_consultation' => 'bg-blue-100 text-blue-900 border-blue-300 dark:bg-blue-900/50 dark:text-blue-200 dark:border-blue-700',
-                                    'waiting_lab' => 'bg-purple-50 text-purple-800 border-purple-200 dark:bg-purple-950/50 dark:text-purple-300 dark:border-purple-800',
-                                    'waiting_pharmacy' => 'bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 dark:border-teal-800',
-                                    'waiting_billing' => 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800',
-                                    'admitted' => 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-300 dark:border-indigo-800',
-                                    'discharged' => 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800',
-                                ];
-                                $style = $stageStyles[$enc->status] ?? 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700';
+                                $badgeClass = match($enc->status) {
+                                    'waiting_triage' => 'hms-badge-cyan',
+                                    'waiting_doctor', 'in_consultation' => 'hms-badge-blue',
+                                    'waiting_lab' => 'hms-badge-neutral',
+                                    'waiting_pharmacy' => 'hms-badge-teal',
+                                    'waiting_billing' => 'hms-badge-warning',
+                                    'discharged' => 'hms-badge-success',
+                                    default => 'hms-badge-blue',
+                                };
                             @endphp
-                            <tr class="hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition">
-                                <td class="py-3.5 px-5 font-semibold text-slate-900 dark:text-slate-100">
+                            <tr class="hover:bg-slate-50/80 dark:hover:bg-[#17233B]/70 transition">
+                                <td class="hms-td font-semibold text-slate-900 dark:text-white">
                                     {{ $enc->patient->name ?? 'Unknown Patient' }}
                                 </td>
-                                <td class="py-3.5 px-5 font-mono text-xs text-blue-700 dark:text-blue-400 font-bold">
+                                <td class="hms-td font-mono text-xs font-semibold text-[#1976D2] dark:text-[#64B5F6]">
                                     {{ $enc->encounter_number }}
                                 </td>
-                                <td class="py-3.5 px-5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                <td class="hms-td text-xs font-semibold">
                                     {{ $enc->type }}
                                 </td>
-                                <td class="py-3.5 px-5">
-                                    <span class="inline-flex px-2.5 py-1 rounded-full text-[11px] font-bold uppercase border {{ $style }}">
+                                <td class="hms-td">
+                                    <span class="{{ $badgeClass }} uppercase text-[10px]">
                                         {{ str_replace('_', ' ', $enc->status) }}
                                     </span>
                                 </td>
-                                <td class="py-3.5 px-5 text-right whitespace-nowrap text-xs font-bold">
+                                <td class="hms-td text-right whitespace-nowrap text-xs font-semibold">
                                     @if($enc->status === 'waiting_triage')
-                                        <a href="{{ route('triage.create', $enc->id) }}" class="text-sky-700 dark:text-sky-400 hover:underline">Take Vitals &rarr;</a>
+                                        <a href="{{ route('triage.create', $enc->id) }}" class="text-[#1976D2] dark:text-[#64B5F6] hover:underline">Take Vitals &rarr;</a>
                                     @elseif(in_array($enc->status, ['waiting_doctor', 'in_consultation'], true))
-                                        <a href="{{ route('doctor.consult', $enc->id) }}" class="text-blue-700 dark:text-blue-400 hover:underline">Open Consult &rarr;</a>
+                                        <a href="{{ route('doctor.consult', $enc->id) }}" class="text-[#1976D2] dark:text-[#64B5F6] hover:underline">Open Consult &rarr;</a>
                                     @elseif($enc->status === 'waiting_lab')
-                                        <a href="{{ route('lab.index') }}" class="text-purple-700 dark:text-purple-400 hover:underline">Open Lab &rarr;</a>
+                                        <a href="{{ route('lab.index') }}" class="text-[#1976D2] dark:text-[#64B5F6] hover:underline">View Lab &rarr;</a>
                                     @elseif($enc->status === 'waiting_pharmacy')
-                                        <a href="{{ route('pharmacy.index') }}" class="text-teal-700 dark:text-teal-400 hover:underline">Open Pharmacy &rarr;</a>
+                                        <a href="{{ route('pharmacy.index') }}" class="text-[#009688] dark:text-[#26C6DA] hover:underline">Dispense &rarr;</a>
                                     @elseif($enc->status === 'waiting_billing')
-                                        <a href="{{ route('billing.show', $enc->id) }}" class="text-amber-700 dark:text-amber-400 hover:underline">Open Checkout &rarr;</a>
+                                        <a href="{{ route('billing.show', $enc->id) }}" class="text-[#B26A00] dark:text-amber-400 hover:underline">Checkout &rarr;</a>
                                     @elseif($enc->status === 'admitted')
-                                        <a href="{{ route('wards.index') }}" class="text-indigo-700 dark:text-indigo-400 hover:underline">View Wards &rarr;</a>
+                                        <a href="{{ route('wards.index') }}" class="text-[#1976D2] dark:text-[#64B5F6] hover:underline">Ward Board &rarr;</a>
                                     @else
-                                        <a href="{{ route('patients.history', $enc->patient_id) }}" class="text-slate-600 dark:text-slate-400 hover:underline">View Chart &rarr;</a>
+                                        <a href="{{ route('patients.history', $enc->patient_id) }}" class="text-slate-600 dark:text-slate-300 hover:underline">View Chart &rarr;</a>
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-10 text-center text-slate-500 dark:text-slate-400">
-                                    No patient encounters recorded yet. <a href="{{ route('patients.index') }}" class="text-blue-600 font-semibold hover:underline">Register the first patient</a>.
+                                <td colspan="5" class="py-12 text-center text-sm text-slate-500 dark:text-slate-400">
+                                    No encounters recorded yet. <a href="{{ route('patients.index') }}" class="text-[#1976D2] font-semibold hover:underline">Register your first patient</a>.
                                 </td>
                             </tr>
                         @endforelse
@@ -255,6 +350,5 @@
                 </table>
             </div>
         </section>
-
     </div>
 </x-app-layout>
