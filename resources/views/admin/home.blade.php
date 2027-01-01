@@ -4,7 +4,11 @@
             <div>
                 <h1 class="hms-page-title">Hospital Operations Command Center</h1>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">
-                    Live clinical throughput, inpatient capacity, pending tasks, and financial overview
+                    {{ $hospital?->name ?? 'Hospital' }}
+                    @if($hospital?->suite)
+                        &bull; <span class="font-semibold text-[#009688] dark:text-[#26C6DA]">{{ $hospital->suite->name }}</span>
+                    @endif
+                    &bull; Live clinical throughput, inpatient capacity, and financial overview
                 </p>
             </div>
             <div class="flex flex-wrap items-center gap-2.5">

@@ -42,11 +42,12 @@ class PatientController extends Controller
             'encounter_type' => 'required|in:OPD,IPD,ER',
         ]);
 
-        // Auto-generate Patient Number (e.g. PT-2026-0001) using max ID to avoid collisions after deletions
-        $nextPatientId = ((int) Patient::max('id')) + 1;
+        // Auto-generate globally-unique Patient Number across tenants
+        $nextPatientId = ((int) Patient::withoutGlobalScope('hospital')->max('id')) + 1;
         $patientNumber = 'PT-' . date('Y') . '-' . str_pad($nextPatientId, 4, '0', STR_PAD_LEFT);
 
         $patient = Patient::create([
+            'hospital_id' => auth()->user()?->hospital_id,
             'patient_number' => $patientNumber,
             'national_id' => $validated['national_id'] ?? null,
             'name' => $validated['name'],
@@ -60,7 +61,7 @@ class PatientController extends Controller
         ]);
 
         // Create initial visit / encounter
-        $nextEncounterId = ((int) Encounter::max('id')) + 1;
+        $nextEncounterId = ((int) Encounter::withoutGlobalScope('hospital')->max('id')) + 1;
         $encounterNumber = 'ENC-' . date('Y') . '-' . str_pad($nextEncounterId, 5, '0', STR_PAD_LEFT);
         $__checkinToken = $request->input('_checkin_token');
         if ($__checkinToken && ! \Illuminate\Support\Facades\Cache::add("checkin_lock:{$__checkinToken}", 1, now()->addSeconds(30))) {
@@ -99,7 +100,7 @@ class PatientController extends Controller
             'encounter_type' => 'required|in:OPD,IPD,ER',
         ]);
 
-        $nextEncounterId = ((int) Encounter::max('id')) + 1;
+        $nextEncounterId = ((int) Encounter::withoutGlobalScope('hospital')->max('id')) + 1;
         $encounterNumber = 'ENC-' . date('Y') . '-' . str_pad($nextEncounterId, 5, '0', STR_PAD_LEFT);
 
         

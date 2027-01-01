@@ -2,13 +2,14 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToHospital;
 use App\Traits\PreventHardDelete;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class FinancialAdjustment extends Model
 {
-    use HasFactory, PreventHardDelete;
+    use HasFactory, PreventHardDelete, BelongsToHospital;
 
     protected $guarded = ['id'];
 

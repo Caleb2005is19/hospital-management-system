@@ -63,17 +63,11 @@
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
-                                @if(Route::has('admissions.show'))
-                                    <a href="{{ route('admissions.show', $admission) }}" class="text-teal-700 hover:underline font-medium">Chart</a>
-                                @endif
-                                @if(Route::has('admissions.discharge'))
-                                    <form method="POST" action="{{ route('admissions.discharge', $admission) }}" class="inline" onsubmit="this.querySelector('button').disabled=true;">
-    <input type="hidden" name="_checkin_token" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit" class="text-rose-600 hover:underline font-medium">Discharge</button>
-                                    </form>
-                                @endif
+                                <a href="{{ route('wards.chart', $admission->id) }}" class="text-[#1976D2] dark:text-[#64B5F6] hover:underline font-medium">Chart</a>
+                                <form method="POST" action="{{ route('wards.discharge', $admission->id) }}" class="inline" onsubmit="this.querySelector('button').disabled=true;">
+                                    @csrf
+                                    <button type="submit" class="text-[#D32F2F] dark:text-red-400 hover:underline font-medium">Discharge</button>
+                                </form>
                             </td>
                         </tr>
                     @empty

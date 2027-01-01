@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToHospital;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class InpatientLabRequest extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToHospital;
 
     protected $fillable = [
+        'hospital_id',
         'admission_id',
+        'lab_order_id',
         'ordered_by',
         'test_name',
         'priority',
@@ -34,5 +37,10 @@ class InpatientLabRequest extends Model
     public function admission()
     {
         return $this->belongsTo(Admission::class);
+    }
+
+    public function labOrder()
+    {
+        return $this->belongsTo(LabOrder::class, 'lab_order_id');
     }
 }

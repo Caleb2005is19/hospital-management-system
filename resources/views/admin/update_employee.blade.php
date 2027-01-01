@@ -49,10 +49,14 @@
                     <select id="u-role" name="usertype" required class="hms-select">
                         <option value="doctor" @selected($user->usertype === 'doctor')>Medical Doctor / Clinician</option>
                         <option value="nurse" @selected($user->usertype === 'nurse')>Staff Nurse / Triage</option>
+                        <option value="lab_tech" @selected($user->usertype === 'lab_tech')>Laboratory Technician</option>
+                        <option value="lab_manager" @selected($user->usertype === 'lab_manager')>Laboratory Manager / Technologist</option>
                         <option value="pharmacist" @selected($user->usertype === 'pharmacist')>Pharmacist</option>
-                        <option value="lab_tech" @selected($user->usertype === 'lab_tech')>Laboratory Technologist</option>
+                        <option value="radiologist" @selected($user->usertype === 'radiologist')>Radiologist</option>
+                        <option value="ward_manager" @selected($user->usertype === 'ward_manager')>Ward Manager</option>
                         <option value="cashier" @selected($user->usertype === 'cashier')>Cashier / Billing Clerk</option>
                         <option value="receptionist" @selected($user->usertype === 'receptionist')>Receptionist</option>
+                        <option value="hospital_manager" @selected($user->usertype === 'hospital_manager')>Hospital Manager</option>
                         <option value="admin" @selected($user->usertype === 'admin')>Hospital Administrator</option>
                     </select>
                 </div>

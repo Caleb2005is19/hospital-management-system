@@ -111,14 +111,23 @@
                     </div>
 
                     <!-- Workflow Router -->
-                    <div class="bg-teal-50/50 p-4 rounded-xl border border-teal-100 mt-6">
-                        <label class="block font-bold text-teal-950 text-xs uppercase mb-2">Disposition / Route Patient Next *</label>
-                        <select name="next_action" required class="w-full border-slate-300 rounded-xl p-2.5 text-xs font-bold text-slate-800 bg-white focus:ring-teal-500">
-                            <option value="waiting_pharmacy">Send to Pharmacy (Dispense Prescriptions)</option>
-                            <option value="waiting_lab">Send to Laboratory (Order Lab Tests)</option>
-                            <option value="admitted">Admit Patient to Ward</option>
-                            <option value="discharged">Discharge & Issue Bill</option>
+                    <div class="bg-teal-50/50 dark:bg-teal-950/20 p-4 rounded-xl border border-teal-100 dark:border-teal-800/50 mt-6">
+                        <label class="block font-bold text-teal-950 dark:text-teal-200 text-xs uppercase mb-2">Disposition / Route Patient Next *</label>
+                        <select name="next_action" required class="w-full border-slate-300 dark:border-[#24324B] rounded-xl p-2.5 text-xs font-bold text-slate-800 dark:text-white bg-white dark:bg-[#111B2E] focus:ring-teal-500">
+                            <option value="waiting_pharmacy" @selected(old('next_action', 'waiting_pharmacy') === 'waiting_pharmacy')>
+                                Send to Pharmacy ({{ $encounter->type === 'OPD' ? 'Final OPD Destination — Dispense & Checkout' : 'Dispense Prescriptions' }})
+                            </option>
+                            <option value="waiting_lab" @selected(old('next_action') === 'waiting_lab')>Send to Laboratory (Order / Await Investigations)</option>
+                            <option value="admitted" @selected(old('next_action') === 'admitted')>Admit Patient to Ward</option>
+                            @if($encounter->type !== 'OPD')
+                                <option value="discharged" @selected(old('next_action') === 'discharged')>Discharge &amp; Issue Bill</option>
+                            @endif
                         </select>
+                        @if($encounter->type === 'OPD')
+                            <p class="text-[11px] text-teal-800 dark:text-teal-300 mt-1.5">
+                                OPD workflow rule: Pharmacy is the final clinical destination for every outpatient visit.
+                            </p>
+                        @endif
                     </div>
 
                     <div class="flex justify-between items-center pt-4 border-t border-slate-100">
@@ -150,22 +159,33 @@
                     <!-- Lab Test Requisition Form -->
                     <form method="POST" action="{{ route('lab.order', $encounter->id) }}" class="space-y-3">
                         @csrf
+                        <input type="hidden" name="idempotency_key" value="{{ (string) \Illuminate\Support\Str::uuid() }}">
+                        <div class="grid grid-cols-3 gap-2 text-xs">
+                            <select name="priority" class="hms-input py-1.5 text-xs">
+                                <option value="routine">Routine</option>
+                                <option value="urgent">Urgent</option>
+                                <option value="stat">STAT</option>
+                            </select>
+                            <input type="text" name="clinical_indication" placeholder="Clinical indication (optional)" class="hms-input py-1.5 text-xs col-span-2">
+                        </div>
                         <div class="space-y-1.5 max-h-44 overflow-y-auto hms-subcard p-2 text-xs">
                             @forelse($availableTests ?? [] as $test)
-                                <label class="flex items-center justify-between p-1.5 hover:bg-white dark:hover:bg-[#111B2E] rounded-lg cursor-pointer transition">
-                                    <div class="flex items-center gap-2">
-                                        <input type="checkbox" name="lab_test_ids[]" value="{{ $test->id }}" class="rounded text-purple-600 focus:ring-purple-500">
-                                        <span class="font-medium text-slate-800 dark:text-slate-200 text-[11px]">{{ $test->name }}</span>
-                                    </div>
-                                    <span class="text-slate-500 dark:text-slate-400 font-mono text-[10px]">KES {{ number_format($test->price, 0) }}</span>
-                                </label>
+                                @if($test->is_active !== false)
+                                    <label class="flex items-center justify-between p-1.5 hover:bg-white dark:hover:bg-[#111B2E] rounded-lg cursor-pointer transition">
+                                        <div class="flex items-center gap-2">
+                                            <input type="checkbox" name="lab_test_ids[]" value="{{ $test->id }}" class="rounded text-purple-600 focus:ring-purple-500">
+                                            <span class="font-medium text-slate-800 dark:text-slate-200 text-[11px]">{{ $test->name }}</span>
+                                        </div>
+                                        <span class="text-slate-500 dark:text-slate-400 font-mono text-[10px]">KES {{ number_format($test->price, 0) }}</span>
+                                    </label>
+                                @endif
                             @empty
                                 <p class="text-slate-500 italic text-center py-2 text-xs">No lab tests available in catalog.</p>
                             @endforelse
                         </div>
 
                         <button type="submit" class="hms-btn-primary w-full">
-                            Send Order to Laboratory Queue
+                            Send Order to Lab &amp; Sync Billing
                         </button>
                     </form>
 
@@ -174,18 +194,27 @@
                         <div class="pt-3 border-t border-slate-100 space-y-2">
                             <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Diagnostic Findings:</span>
                             @foreach($encounter->labOrders as $order)
-                                <div class="p-2.5 rounded-xl border {{ $order->status === 'completed' ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200' }} text-xs space-y-1">
+                                @php $isLabDone = in_array($order->status, ['released', 'completed', 'validated'], true); @endphp
+                                <div class="p-2.5 rounded-xl border {{ $isLabDone ? 'bg-emerald-50/70 border-emerald-200 dark:bg-emerald-950/30 dark:border-emerald-800/60' : 'bg-slate-50 border-slate-200 dark:bg-[#17233B] dark:border-[#24324B]' }} text-xs space-y-1">
                                     <div class="flex justify-between items-center">
-                                        <strong class="text-slate-900 text-[11px]">{{ $order->labTest?->name }}</strong>
-                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase {{ $order->status === 'completed' ? 'bg-emerald-200 text-emerald-900' : 'bg-amber-100 text-amber-800' }}">
-                                            {{ strtoupper(str_replace('_', ' ', $order->status)) }}
+                                        <strong class="text-slate-900 dark:text-white text-[11px]">{{ $order->labTest?->name }}</strong>
+                                        <span class="px-1.5 py-0.5 rounded text-[9px] font-extrabold uppercase {{ $isLabDone ? 'bg-emerald-200 text-emerald-900' : 'bg-amber-100 text-amber-800' }}">
+                                            {{ strtoupper($order->statusLabel()) }}
                                         </span>
                                     </div>
 
                                     @if($order->result)
-                                        <div class="font-black text-slate-900 text-xs bg-white p-1.5 rounded border border-emerald-100">
-                                            Result: {{ $order->result }}
+                                        <div class="font-bold text-slate-900 dark:text-white text-xs bg-white dark:bg-[#111B2E] p-1.5 rounded border border-emerald-100 dark:border-emerald-800/50 flex items-center justify-between gap-2">
+                                            <span class="font-mono">Result: {{ $order->result }} {{ $order->result_unit }}</span>
+                                            @if($order->flag === 'critical')
+                                                <span class="hms-badge-danger text-[9px]">CRITICAL</span>
+                                            @elseif(in_array($order->flag, ['low', 'high', 'abnormal']))
+                                                <span class="hms-badge-warning text-[9px]">{{ strtoupper($order->flag) }}</span>
+                                            @endif
                                         </div>
+                                        @if($order->reference_range)
+                                            <span class="text-[10px] text-slate-500 block">Ref: {{ $order->reference_range }}</span>
+                                        @endif
                                     @endif
                                 </div>
                             @endforeach

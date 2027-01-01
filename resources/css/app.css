@@ -134,6 +134,14 @@
     .hms-alert-warning {
         @apply flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#FFF8E1] dark:bg-amber-950/40 border border-[#FFE082] dark:border-amber-800/70 text-[#8D5300] dark:text-amber-200 text-sm font-medium;
     }
+
+    .hms-alert-danger {
+        @apply hms-alert-error;
+    }
+
+    .hms-alert-info {
+        @apply flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#E3F2FD] dark:bg-blue-950/40 border border-[#BBDEFB] dark:border-blue-800/70 text-[#1565C0] dark:text-blue-200 text-sm font-medium;
+    }
 }
 
 @layer utilities {

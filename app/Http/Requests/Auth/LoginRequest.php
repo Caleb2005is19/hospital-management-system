@@ -49,6 +49,30 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        $user = Auth::user();
+        if ($user && ! $user->isActive()) {
+            Auth::guard('web')->logout();
+            RateLimiter::hit($this->throttleKey());
+
+            throw ValidationException::withMessages([
+                'email' => 'This account has been deactivated. Please contact the hospital administrator.',
+            ]);
+        }
+
+        if ($user) {
+            $user->forceFill(['last_login_at' => now()])->save();
+            if ($user->isAdmin()) {
+                \App\Models\AdminAuditLog::record(
+                    action: 'auth.admin_login',
+                    summary: "Administrator {$user->name} signed in.",
+                    severity: 'info',
+                    targetType: 'User',
+                    targetId: (int) $user->id,
+                    targetLabel: $user->email
+                );
+            }
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToHospital;
 use Illuminate\Database\Eloquent\Model;
 
 class Prescription extends Model
 {
+    use BelongsToHospital;
     public function drug()
     {
         static $foreignKey = null;

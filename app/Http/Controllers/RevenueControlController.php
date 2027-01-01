@@ -56,7 +56,7 @@ class RevenueControlController extends Controller
             return back()->withErrors(['amount' => 'Adjustment value cannot exceed total bill.']);
         }
 
-        $nextAdjId = ((int) FinancialAdjustment::max('id')) + 1;
+        $nextAdjId = ((int) FinancialAdjustment::withoutGlobalScope('hospital')->max('id')) + 1;
         $adjNumber = 'ADJ-' . date('Ymd') . '-' . str_pad($nextAdjId, 4, '0', STR_PAD_LEFT);
 
         FinancialAdjustment::create([

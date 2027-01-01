@@ -2,14 +2,16 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToHospital;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Admission extends Model
 {
-    use HasFactory;
+    use HasFactory, BelongsToHospital;
 
     protected $fillable = [
+        'hospital_id',
         'admission_number',
         'patient_id',
         'bed_id',

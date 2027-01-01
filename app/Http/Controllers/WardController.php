@@ -195,7 +195,7 @@ class WardController extends Controller
                     'bed_id' => $bed->id,
                     'admission_date' => now(),
                     'admission_type' => $validated['admission_type'] ?? 'emergency',
-                    'admission_reason' => $validated['admission_reason'] ?: 'Inpatient Observation & Management',
+                    'admission_reason' => ($validated['admission_reason'] ?? null) ?: 'Inpatient Observation & Management',
                     'doctor_id' => auth()->id(),
                     'nurse_in_charge_id' => auth()->user()?->role() === 'nurse' ? auth()->id() : null,
                     'status' => 'admitted',
@@ -515,27 +515,29 @@ class WardController extends Controller
         return back()->with('success', "Shift handover accepted by {$user->name} ({$count} active inpatients).");
     }
 
-    public function storeLabRequest(Request $request, $admissionId)
+    public function storeLabRequest(Request $request, $admissionId, \App\Services\LabWorkflowService $labService)
     {
         $validated = $request->validate([
             'test_name' => 'required|string|max:255',
+            'lab_test_id' => 'nullable|exists:lab_tests,id',
             'priority' => 'required|in:routine,urgent,stat',
             'clinical_notes' => 'nullable|string|max:500',
         ]);
 
-        Admission::findOrFail($admissionId);
+        $admission = Admission::findOrFail($admissionId);
 
-        InpatientLabRequest::create([
-            'admission_id' => $admissionId,
-            'ordered_by' => auth()->id(),
-            'test_name' => $validated['test_name'],
-            'priority' => $validated['priority'],
-            'status' => 'pending',
-            'clinical_notes' => $validated['clinical_notes'] ?? null,
-            'ordered_at' => now(),
-        ]);
+        $ipLab = $labService->createOrderForAdmission(
+            admission: $admission,
+            testName: $validated['test_name'],
+            actor: auth()->user(),
+            priority: $validated['priority'],
+            clinicalNotes: $validated['clinical_notes'] ?? null,
+            labTestId: isset($validated['lab_test_id']) ? (int) $validated['lab_test_id'] : null
+        );
 
-        return back()->with('success', strtoupper($validated['priority']) . " lab request submitted: {$validated['test_name']}.");
+        $billingNote = $ipLab->lab_order_id ? ' (linked to Lab Queue & billed)' : '';
+
+        return back()->with('success', strtoupper($validated['priority']) . " lab request submitted: {$ipLab->test_name}{$billingNote}.");
     }
 
     public function updateLabRequest(Request $request, $labRequestId)

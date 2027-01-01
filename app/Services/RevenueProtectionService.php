@@ -2,31 +2,43 @@
 
 namespace App\Services;
 
+use App\Models\CashierSession;
 use App\Models\Encounter;
+use App\Models\FinancialAdjustment;
 use App\Models\InventoryLog;
 use App\Models\LabOrder;
 use App\Models\PatientCharge;
-use App\Models\Payment;
-use App\Models\CashierSession;
-use App\Models\FinancialAdjustment;
-use Illuminate\Support\Facades\DB;
 
 class RevenueProtectionService
 {
     /**
-     * Cross-check clinical volume against financial billing to flag revenue leakage
+     * Cross-check clinical volume against financial billing to flag revenue leakage.
+     * Automatically respects the active hospital tenant scope.
      */
     public static function runLeakageAudit(): array
     {
-        // 1. Lab Investigation Reconciliation
-        $completedLabTests = LabOrder::where('status', 'completed')->count();
-        $billedLabCharges = PatientCharge::where(function ($q) {
-                $q->where('description', 'like', 'Lab:%')
-                    ->orWhere('description', 'like', 'Lab Investigation%');
-            })
+        // 1. Exact Lab Order -> PatientCharge Reconciliation (no fragile string guessing)
+        $billableLabOrders = LabOrder::where('status', '!=', 'cancelled')->count();
+        $linkedActiveLabCharges = PatientCharge::whereNotNull('lab_order_id')
             ->where('status', '!=', 'reversed')
             ->count();
-        $unbilledLabCount = max(0, $completedLabTests - $billedLabCharges);
+        $unbilledLabCount = LabOrder::where('status', '!=', 'cancelled')
+            ->whereNotIn('billing_status', ['waived', 'reversed'])
+            ->where(function ($q) {
+                $q->whereNull('patient_charge_id')
+                    ->orWhereDoesntHave('charge', fn ($cq) => $cq->where('status', '!=', 'reversed'));
+            })
+            ->count();
+        $unbilledLabOrdersList = LabOrder::with(['labTest', 'encounter.patient', 'directPatient'])
+            ->where('status', '!=', 'cancelled')
+            ->whereNotIn('billing_status', ['waived', 'reversed'])
+            ->where(function ($q) {
+                $q->whereNull('patient_charge_id')
+                    ->orWhereDoesntHave('charge', fn ($cq) => $cq->where('status', '!=', 'reversed'));
+            })
+            ->latest('id')
+            ->take(10)
+            ->get();
 
         // 2. Pharmacy Dispensing Reconciliation
         $pharmacyDispensedQty = (int) abs(
@@ -54,10 +66,11 @@ class RevenueProtectionService
 
         return [
             'lab' => [
-                'completed' => $completedLabTests,
-                'billed' => $billedLabCharges,
+                'completed' => $billableLabOrders,
+                'billed' => $linkedActiveLabCharges,
                 'unmatched' => $unbilledLabCount,
                 'status' => $unbilledLabCount === 0 ? 'CLEARED' : 'LEAKAGE_DETECTED',
+                'unbilled_orders' => $unbilledLabOrdersList,
             ],
             'pharmacy' => [
                 'dispensed_units' => $pharmacyDispensedQty,

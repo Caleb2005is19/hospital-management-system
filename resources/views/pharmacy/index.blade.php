@@ -119,6 +119,15 @@
                                             + Add & Route to Dispenser
                                         </button>
                                     </form>
+
+                                    @if($qEnc->prescriptions->where('status', 'pending')->isEmpty())
+                                        <form method="POST" action="{{ route('pharmacy.complete', $qEnc->id) }}" class="pt-1.5 border-t border-slate-100">
+                                            @csrf
+                                            <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1.5 rounded-lg text-xs transition">
+                                                Complete OPD Checkout &rarr; Billing
+                                            </button>
+                                        </form>
+                                    @endif
                                 </div>
                             @endforeach
                         </div>

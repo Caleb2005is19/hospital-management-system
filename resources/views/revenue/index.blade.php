@@ -92,6 +92,47 @@
             </div>
         </section>
 
+        @if(($auditMetrics['lab']['unbilled_orders'] ?? collect())->isNotEmpty())
+            <section class="hms-card overflow-hidden border-[#D32F2F]/40">
+                <div class="px-6 py-4 border-b border-slate-200 dark:border-[#24324B] bg-[#FFEBEE]/50 dark:bg-red-950/20 flex items-center justify-between">
+                    <div>
+                        <h2 class="hms-section-title text-base text-[#D32F2F] dark:text-red-400">Unbilled Laboratory Orders Detected</h2>
+                        <p class="text-xs text-slate-600 dark:text-slate-400">Legacy or interrupted lab orders missing a linked charge in the billing ledger</p>
+                    </div>
+                    <span class="hms-badge-danger">{{ $auditMetrics['lab']['unmatched'] }} Unlinked</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr>
+                                <th class="hms-th">Order</th>
+                                <th class="hms-th">Patient</th>
+                                <th class="hms-th">Test</th>
+                                <th class="hms-th text-right">Catalogue Price</th>
+                                <th class="hms-th text-right">Reconcile</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-[#1C2A42]">
+                            @foreach($auditMetrics['lab']['unbilled_orders'] as $unbilled)
+                                <tr>
+                                    <td class="hms-td font-mono text-xs font-bold">{{ $unbilled->order_number ?? '#ORD-' . $unbilled->id }}</td>
+                                    <td class="hms-td text-xs">{{ $unbilled->resolvedPatient()?->name ?? 'Patient' }}</td>
+                                    <td class="hms-td text-xs font-semibold">{{ $unbilled->labTest?->name ?? 'Lab Test' }}</td>
+                                    <td class="hms-td text-right text-xs font-mono tabular-nums">KES {{ number_format((float) ($unbilled->labTest?->price ?? 0), 2) }}</td>
+                                    <td class="hms-td text-right">
+                                        <form action="{{ route('lab.billing.sync', $unbilled->id) }}" method="POST">
+                                            @csrf
+                                            <button type="submit" class="hms-btn-primary py-1 px-3 text-xs">Post Missing Charge</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        @endif
+
         <section class="hms-card overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-200 dark:border-[#24324B]">
                 <h2 class="hms-section-title text-base">Two-Man Rule Adjustment Approvals</h2>

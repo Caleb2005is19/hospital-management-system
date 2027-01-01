@@ -46,10 +46,14 @@
                     <select id="emp-role" name="usertype" required class="hms-select font-semibold">
                         <option value="doctor">Medical Doctor / Clinician</option>
                         <option value="nurse">Nurse / Triage Officer</option>
+                        <option value="lab_tech">Laboratory Technician</option>
+                        <option value="lab_manager">Laboratory Manager / Technologist</option>
                         <option value="pharmacist">Pharmacist</option>
-                        <option value="lab_tech">Laboratory Technologist</option>
+                        <option value="radiologist">Radiologist</option>
+                        <option value="ward_manager">Ward Manager</option>
                         <option value="cashier">Cashier / Billing Clerk</option>
                         <option value="receptionist">Receptionist</option>
+                        <option value="hospital_manager">Hospital Manager</option>
                         <option value="admin">Hospital Administrator</option>
                     </select>
                 </div>

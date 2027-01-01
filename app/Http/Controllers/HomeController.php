@@ -32,12 +32,22 @@ class HomeController extends Controller
         $user = Auth::user();
         $usertype = $user->usertype;
 
-        // 1. Hospital Administrator Command Center
-        if ($usertype === 'admin') {
+        // 0. Overall SaaS System Administrator Control Center
+        if ($usertype === 'system_admin') {
+            return redirect()->route('platform.dashboard');
+        }
+
+        // 1. Hospital Manager / Administrator Command Center
+        if (in_array($usertype, ['admin', 'hospital_manager'], true)) {
+            $hospital = $user->hospital;
+            $hospitalId = (int) $user->hospital_id;
             $totalRevenue = (float) Payment::where('status', 'completed')->sum('amount');
-            $totalBilled = (float) PatientCharge::where('status', '!=', 'reversed')->sum('total_price');
+            $totalBilled = (float) PatientCharge::whereNotIn('status', ['reversed', 'waived'])->sum('total_price');
             $pendingReceivables = max(0, $totalBilled - $totalRevenue);
-            $activeClinicians = User::whereIn('usertype', ['doctor', 'nurse', 'lab_tech', 'pharmacist'])->count();
+            $activeClinicians = User::where('hospital_id', $hospitalId)
+                ->whereIn('usertype', ['doctor', 'nurse', 'lab_tech', 'lab_manager', 'pharmacist', 'ward_manager', 'radiologist'])
+                ->where('is_active', true)
+                ->count();
             $registeredPatients = Patient::count();
             $totalVisits = Encounter::count();
             $appointmentsCount = Appointment::count();
@@ -49,7 +59,7 @@ class HomeController extends Controller
             $maintenanceBeds = Bed::where('status', 'maintenance')->count();
             $occupancyRate = $totalBeds > 0 ? round(($occupiedBeds / $totalBeds) * 100) : 0;
 
-            $pendingLabCount = LabOrder::where('status', '!=', 'completed')->count();
+            $pendingLabCount = LabOrder::whereNotIn('status', ['completed', 'released', 'cancelled'])->count();
             $pendingRxCount = Prescription::where('status', 'pending')->count();
             $lowStockCount = Inventory::where('stock_quantity', '<=', 30)->count();
             $pendingAdjustments = FinancialAdjustment::where('approval_status', 'pending')->count();
@@ -79,6 +89,7 @@ class HomeController extends Controller
                 ->get();
 
             return view('admin.home', compact(
+                'hospital',
                 'totalRevenue',
                 'totalBilled',
                 'pendingReceivables',
@@ -112,9 +123,14 @@ class HomeController extends Controller
             return redirect()->route('triage.index');
         }
 
-        // 4. Laboratory Diagnostics Station
-        if ($usertype === 'lab_tech') {
+        // 4. Laboratory Diagnostics Station (Tech & Manager)
+        if (in_array($usertype, ['lab_tech', 'lab_manager'], true)) {
             return redirect()->route('lab.index');
+        }
+
+        // 4b. Ward Manager
+        if ($usertype === 'ward_manager') {
+            return redirect()->route('wards.index');
         }
 
         // 5. Pharmacy & Dispensary Station

@@ -311,4 +311,21 @@ class PharmacyController extends Controller
 
         return view('pharmacy.print', compact('encounter'));
     }
+
+    // Complete final OPD Pharmacy checkout (for counselling / zero-Rx visits or after dispensing)
+    public function completeOpdCheckout($encounterId)
+    {
+        $encounter = Encounter::with(['patient', 'prescriptions'])->findOrFail($encounterId);
+
+        $hasPending = $encounter->prescriptions->where('status', 'pending')->isNotEmpty();
+        if ($hasPending) {
+            return back()->with('error', 'Dispense all pending prescriptions before completing Pharmacy checkout.');
+        }
+
+        BillingService::syncInvoice($encounter->id);
+        $encounter->update(['status' => 'waiting_billing']);
+
+        return redirect()->route('pharmacy.index')
+            ->with('message', "Pharmacy checkout completed for {$encounter->patient?->name}. Forwarded to Billing Desk.");
+    }
 }

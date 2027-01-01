@@ -2,11 +2,13 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToHospital;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 class Encounter extends Model
 {
+    use HasFactory, BelongsToHospital;
     public function doctor()
     {
         return $this->belongsTo(\App\Models\User::class, 'assigned_doctor_id')->withDefault([

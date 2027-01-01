@@ -26,6 +26,7 @@ class HospitalWorkflowTest extends TestCase
         $user->email = $email;
         $user->password = 'password';
         $user->usertype = $role;
+        $user->hospital_id = \App\Models\Hospital::defaultId();
         $user->email_verified_at = now();
         $user->save();
 
@@ -130,15 +131,41 @@ class HospitalWorkflowTest extends TestCase
             'history_presenting_illness' => 'Acute fever with malaise',
             'diagnosis' => 'Suspected Malaria',
             'next_action' => 'waiting_lab',
-        ])->assertRedirect(route('doctor.queue'));
+        ])->assertRedirect(route('doctor.queue', ['tab' => 'investigations']));
 
-        // 4. Lab completes order
+        // 3b. Doctor sees patient in Awaiting Investigations tab with Continue Consultation link
+        $this->actingAs($admin)->get(route('doctor.queue', ['tab' => 'investigations']))
+            ->assertOk()
+            ->assertSee('Awaiting Investigations')
+            ->assertSee('John Mwangi')
+            ->assertSee('Malaria RDT')
+            ->assertSee('Continue Consultation');
+
+        // 3c. OPD rule: Doctor cannot bypass Pharmacy directly to discharged
+        $this->actingAs($admin)->post(route('doctor.store', $encounter->id), [
+            'history_presenting_illness' => 'Acute fever with malaise',
+            'diagnosis' => 'Suspected Malaria',
+            'next_action' => 'discharged',
+        ])->assertSessionHasErrors('next_action');
+
+        // 4. Lab progresses order through proper stages and releases result
         $order = LabOrder::firstOrFail();
+        $this->actingAs($admin)->put(route('lab.update', $order->id), ['status' => 'sample_collected'])->assertRedirect();
+        $this->actingAs($admin)->put(route('lab.update', $order->id), ['status' => 'processing'])->assertRedirect();
         $this->actingAs($admin)->put(route('lab.update', $order->id), [
-            'status' => 'completed',
+            'status' => 'result_entered',
             'result' => 'Negative',
         ])->assertRedirect();
+        $this->actingAs($admin)->put(route('lab.update', $order->id), ['status' => 'released'])->assertRedirect();
+        $this->assertEquals('released', $order->fresh()->status);
+        $this->assertEquals('waiting_doctor', $encounter->fresh()->status);
         $this->actingAs($admin)->get(route('lab.print', $encounter->id))->assertOk()->assertSee('Malaria RDT');
+
+        // 4b. Doctor can view completed lab result directly from Awaiting Investigations tab
+        $this->actingAs($admin)->get(route('doctor.queue', ['tab' => 'investigations']))
+            ->assertOk()
+            ->assertSee('Negative')
+            ->assertSee('All Results Ready');
 
         // 5. Doctor prescribes & Pharmacy dispenses -> status transitions to waiting_billing
         $this->actingAs($admin)->post(route('pharmacy.prescription.store', $encounter->id), [

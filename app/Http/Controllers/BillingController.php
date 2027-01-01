@@ -23,7 +23,7 @@ class BillingController extends Controller
 
         // One grouped read instead of a query per encounter.
         $chargeTotals = PatientCharge::query()
-            ->where('status', '!=', 'reversed')
+            ->whereNotIn('status', ['reversed', 'waived'])
             ->whereNotNull('encounter_id')
             ->select('encounter_id', DB::raw('SUM(total_price) as total'))
             ->groupBy('encounter_id')
@@ -38,7 +38,7 @@ class BillingController extends Controller
                 if (! $invoice) {
                     Invoice::create([
                         'encounter_id' => $encounterId,
-                        'invoice_number' => 'INV-'.date('Ymd').'-'.strtoupper(substr(uniqid(), -4)),
+                        'invoice_number' => \App\Services\BillingService::generateInvoiceNumber(),
                         'status' => 'unpaid',
                         'total_amount' => $total,
                         'amount_paid' => 0.00,
@@ -61,7 +61,7 @@ class BillingController extends Controller
             ->get();
 
         $totalCollected = Payment::where('status', 'completed')->sum('amount');
-        $totalBilled = PatientCharge::where('status', '!=', 'reversed')->sum('total_price');
+        $totalBilled = PatientCharge::whereNotIn('status', ['reversed', 'waived'])->sum('total_price');
         $unpaidTotal = max(0, $totalBilled - $totalCollected);
         $pendingCount = Invoice::where('status', '!=', 'paid')->count();
 
@@ -119,16 +119,16 @@ class BillingController extends Controller
 
         $activeSession = CashierSessionService::getActiveSession(Auth::id());
 
-        // 1. Gather all active (unreversed) charges for this encounter
+        // 1. Gather all active (unreversed & unwaived) charges for this encounter
         $totalCharges = PatientCharge::where('encounter_id', $encounter->id)
-            ->where('status', '!=', 'reversed')
+            ->whereNotIn('status', ['reversed', 'waived'])
             ->sum('total_price');
 
         // 2. Fetch or initialize the Invoice
         $invoice = Invoice::firstOrCreate(
             ['encounter_id' => $encounter->id],
             [
-                'invoice_number' => 'INV-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -4)),
+                'invoice_number' => \App\Services\BillingService::generateInvoiceNumber(),
                 'status' => 'unpaid',
                 'total_amount' => $totalCharges,
                 'amount_paid' => 0.00,
@@ -207,7 +207,12 @@ class BillingController extends Controller
 
             // 4. Update Charge Statuses to 'paid' if bill is fully cleared
             if ($newStatus === 'paid') {
-                PatientCharge::where('encounter_id', $invoice->encounter_id)->update(['status' => 'paid']);
+                PatientCharge::where('encounter_id', $invoice->encounter_id)
+                    ->whereNotIn('status', ['reversed', 'waived'])
+                    ->update(['status' => 'paid']);
+                \App\Models\LabOrder::where('encounter_id', $invoice->encounter_id)
+                    ->whereIn('billing_status', ['charged', 'credit'])
+                    ->update(['billing_status' => 'paid']);
                 $invoice->encounter?->update(['status' => 'discharged']);
             }
             });

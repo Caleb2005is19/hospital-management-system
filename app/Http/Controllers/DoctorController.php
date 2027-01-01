@@ -2,43 +2,73 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\LabTest;
+use App\Models\Consultation;
 use App\Models\Encounter;
 use App\Models\Inventory;
-use App\Models\Consultation;
+use App\Models\LabTest;
+use App\Models\PatientCharge;
+use App\Services\ChargeService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use App\Services\ChargeService;
-use App\Models\PatientCharge;
 
 class DoctorController extends Controller
 {
-    // Display Doctor's Consultation Queue
-    public function index()
+    // Display Doctor's Consultation Queue with Awaiting Investigations tab
+    public function index(Request $request)
     {
-        $encounters = Encounter::with(['patient', 'triage'])
+        $tab = (string) $request->input('tab', 'ready');
+        if (! in_array($tab, ['ready', 'investigations'], true)) {
+            $tab = 'ready';
+        }
+
+        $encounters = Encounter::with([
+            'patient',
+            'triage',
+            'labOrders.labTest',
+            'labOrders.validator',
+        ])
             ->whereIn('status', ['waiting_doctor', 'in_consultation'])
             ->orderBy('created_at', 'asc')
             ->get();
 
-        return view('doctor.queue', compact('encounters'));
+        // Encounters currently in lab OR with active/completed lab investigations to review
+        $awaitingInvestigations = Encounter::with([
+            'patient',
+            'triage',
+            'consultation',
+            'labOrders.labTest',
+            'labOrders.validator',
+        ])
+            ->where(function ($q) {
+                $q->where('status', 'waiting_lab')
+                    ->orWhere(function ($inner) {
+                        $inner->whereIn('status', ['waiting_doctor', 'in_consultation'])
+                            ->whereHas('labOrders', fn ($lq) => $lq->where('status', '!=', 'cancelled'));
+                    });
+            })
+            ->orderByDesc('updated_at')
+            ->get();
+
+        return view('doctor.queue', compact('encounters', 'awaitingInvestigations', 'tab'));
     }
 
     // Open Doctor Consultation Room for a patient
     public function consult($encounterId)
     {
         $encounter = Encounter::with([
-            'patient', 
-            'triage', 
-            'consultation', 
-            'labOrders.labTest', 
-            'prescriptions.drug'
+            'patient',
+            'triage',
+            'consultation',
+            'labOrders.labTest',
+            'labOrders.validator',
+            'labOrders.charge',
+            'prescriptions.drug',
         ])->findOrFail($encounterId);
 
         if ($encounter->status === 'waiting_doctor') {
             $encounter->update([
                 'status' => 'in_consultation',
-                'assigned_doctor_id' => Auth::id()
+                'assigned_doctor_id' => Auth::id(),
             ]);
         }
 
@@ -67,6 +97,13 @@ class DoctorController extends Controller
             'treatment_plan' => 'nullable|string',
             'next_action' => 'required|in:waiting_lab,waiting_pharmacy,admitted,discharged',
         ]);
+
+        // OPD Policy: Pharmacy is the mandatory final clinical destination for every OPD patient.
+        if ($encounter->type === 'OPD' && $validated['next_action'] === 'discharged') {
+            return back()
+                ->withErrors(['next_action' => 'Pharmacy is the final destination for every OPD patient. Please send the patient to Pharmacy for final dispensing/checkout.'])
+                ->withInput();
+        }
 
         // Save or Update Consultation Note
         Consultation::updateOrCreate(
@@ -118,11 +155,12 @@ class DoctorController extends Controller
         }
 
         $actionLabels = [
-            'waiting_lab' => 'queued for Laboratory Tests',
-            'waiting_pharmacy' => 'queued for Pharmacy Dispensing',
+            'waiting_lab' => 'queued for Laboratory Investigations',
+            'waiting_pharmacy' => 'queued for Pharmacy (final OPD destination)',
             'admitted' => 'marked for Ward Admission',
             'discharged' => 'discharged',
         ];
+
         // Auto-Post OPD Consultation Charge if not already posted and service exists
         $hasConsultCharge = PatientCharge::where('encounter_id', $encounterId)
             ->where('description', 'like', '%Consultation%')
@@ -132,8 +170,7 @@ class DoctorController extends Controller
             ChargeService::postServiceCharge($encounterId, 'SRV-CONS-001');
         }
 
-        return redirect()->route('doctor.queue')
+        return redirect()->route('doctor.queue', $validated['next_action'] === 'waiting_lab' ? ['tab' => 'investigations'] : [])
             ->with('message', "Consultation for {$encounter->patient->name} saved and patient {$actionLabels[$validated['next_action']]}.");
     }
 }
-

@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Traits\BelongsToHospital;
 use Illuminate\Database\Eloquent\Model;
 
 class Consultation extends Model
 {
+    use BelongsToHospital;
     protected $guarded = [];
 
     public function encounter()

@@ -20,11 +20,11 @@ class ChargeService
             $encounter = Encounter::findOrFail($encounterId);
             $service = ServiceCatalogue::where('code', $serviceCode)->where('is_active', true)->firstOrFail();
 
-            $chargeNumber = 'CHG-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
             $totalPrice = $service->unit_price * $quantity;
 
-            return PatientCharge::create([
-                'charge_number' => $chargeNumber,
+            $charge = PatientCharge::create([
+                'hospital_id' => $encounter->hospital_id,
+                'charge_number' => BillingService::generateChargeNumber(),
                 'encounter_id' => $encounter->id,
                 'patient_id' => $encounter->patient_id,
                 'service_catalogue_id' => $service->id,
@@ -35,6 +35,10 @@ class ChargeService
                 'status' => 'posted',
                 'created_by' => Auth::id(),
             ]);
+
+            BillingService::syncInvoice($encounter->id);
+
+            return $charge;
         });
     }
 
@@ -47,11 +51,11 @@ class ChargeService
             $encounter = Encounter::findOrFail($encounterId);
             $drug = Inventory::findOrFail($inventoryId);
 
-            $chargeNumber = 'CHG-' . date('Ymd') . '-' . strtoupper(substr(uniqid(), -5));
             $totalPrice = $drug->unit_price * $quantity;
 
-            return PatientCharge::create([
-                'charge_number' => $chargeNumber,
+            $charge = PatientCharge::create([
+                'hospital_id' => $encounter->hospital_id,
+                'charge_number' => BillingService::generateChargeNumber(),
                 'encounter_id' => $encounter->id,
                 'patient_id' => $encounter->patient_id,
                 'inventory_id' => $drug->id,
@@ -62,6 +66,10 @@ class ChargeService
                 'status' => 'posted',
                 'created_by' => Auth::id(),
             ]);
+
+            BillingService::syncInvoice($encounter->id);
+
+            return $charge;
         });
     }
 }
